@@ -24,8 +24,9 @@ class Respaldo(
     private val context: Context,
     private val prendas: PrendaDao,
     private val catalogo: CatalogoDao,
+    private val bitacora: BitacoraDao,
 ) {
-    data class Resultado(val prendasNuevas: Int, val prendasRepetidas: Int, val tipos: Int, val colores: Int)
+    data class Resultado(val prendasNuevas: Int, val prendasRepetidas: Int, val tipos: Int, val colores: Int, val outfits: Int = 0)
 
     suspend fun exportar(destino: Uri): Int = withContext(Dispatchers.IO) {
         val lista = prendas.lista()
@@ -54,8 +55,35 @@ class Respaldo(
                         .put("climas", p.climas).put("etiquetas", p.etiquetas)
                         .put("fechaRegistro", p.fechaRegistro).put("capa", p.capa).put("estado", p.estado)
                         .put("ajuste", p.ajuste).put("comodidad", p.comodidad)
+                        .put("calificacion", p.calificacion).put("necesitaReparacion", p.necesitaReparacion)
+                        .put("reparacionNota", p.reparacionNota).put("vecesUsada", p.vecesUsada)
+                        .put("ultimoUso", p.ultimoUso).put("posX", p.posX.toDouble())
+                        .put("posY", p.posY.toDouble()).put("escala", p.escala.toDouble())
                         .put("fotoFrente", frente).put("fotoEspalda", espalda),
                 )
+            }
+        })
+        val claveDe = lista.associate { it.id to it.clave }
+        json.put("observaciones", JSONArray().apply {
+            bitacora.todasLasObservaciones().forEach { o ->
+                val clave = claveDe[o.prendaId] ?: return@forEach
+                put(JSONObject().put("clave", clave).put("fecha", o.fecha).put("texto", o.texto))
+            }
+        })
+        val outfits = bitacora.listaOutfits()
+        json.put("outfits", JSONArray().apply {
+            outfits.forEach { o ->
+                put(
+                    JSONObject().put("id", o.id).put("nombre", o.nombre).put("estilo", o.estilo)
+                        .put("estrellas", o.estrellas).put("favorito", o.favorito).put("fecha", o.fecha)
+                        .put("prendas", JSONArray(o.idsPrendas.mapNotNull { claveDe[it] })),
+                )
+            }
+        })
+        json.put("usos", JSONArray().apply {
+            bitacora.todosLosUsos().forEach { u ->
+                val clave = claveDe[u.prendaId] ?: return@forEach
+                put(JSONObject().put("clave", clave).put("fecha", u.fecha).put("outfit", u.outfitId))
             }
         })
         val salida = context.contentResolver.openOutputStream(destino) ?: error("No se pudo crear el archivo")
@@ -134,6 +162,8 @@ class Respaldo(
 
             var nuevas = 0
             var repetidas = 0
+            // Solo las prendas que entran nuevas reciben bitácora y usos del respaldo
+            val idDeClave = mutableMapOf<String, Long>()
             json.optJSONArray("prendas")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val p = arr.getJSONObject(i)
@@ -153,12 +183,55 @@ class Respaldo(
                             estado = p.optString("estado", Prenda.ESTADO_EN_USO),
                             ajuste = p.optInt("ajuste", 0),
                             comodidad = p.optInt("comodidad", 0),
+                            calificacion = p.optInt("calificacion", 0),
+                            necesitaReparacion = p.optBoolean("necesitaReparacion", false),
+                            reparacionNota = p.optString("reparacionNota"),
+                            vecesUsada = p.optInt("vecesUsada", 0),
+                            ultimoUso = p.optLong("ultimoUso", 0),
+                            posX = p.optDouble("posX", 0.0).toFloat(),
+                            posY = p.optDouble("posY", 0.0).toFloat(),
+                            escala = p.optDouble("escala", 1.0).toFloat(),
                         ),
-                    )
+                    ).also { idNuevo -> idDeClave[clave] = idNuevo }
                     nuevas++
                 }
             }
-            Resultado(nuevas, repetidas, tiposNuevos, coloresNuevos)
+            json.optJSONArray("observaciones")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val id = idDeClave[o.getString("clave")] ?: continue
+                    bitacora.agregarObservacion(Observacion(prendaId = id, fecha = o.getLong("fecha"), texto = o.getString("texto")))
+                }
+            }
+            // Para los outfits se buscan todas las prendas por clave, nuevas o ya existentes
+            val todas = prendas.lista().associate { it.clave to it.id }
+            val idOutfitNuevo = mutableMapOf<Long, Long>()
+            var outfitsNuevos = 0
+            val existentes = bitacora.listaOutfits().map { it.nombre to it.prendas }.toSet()
+            json.optJSONArray("outfits")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val claves = o.getJSONArray("prendas")
+                    val ids = (0 until claves.length()).mapNotNull { todas[claves.getString(it)] }
+                    if (ids.isEmpty()) continue
+                    val outfit = Outfit(
+                        nombre = o.getString("nombre"), estilo = o.optString("estilo"),
+                        estrellas = o.optInt("estrellas"), favorito = o.optBoolean("favorito"),
+                        fecha = o.optLong("fecha", System.currentTimeMillis()), prendas = ids.joinToString(","),
+                    )
+                    if ((outfit.nombre to outfit.prendas) in existentes) continue
+                    idOutfitNuevo[o.optLong("id")] = bitacora.agregarOutfit(outfit)
+                    outfitsNuevos++
+                }
+            }
+            json.optJSONArray("usos")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val u = arr.getJSONObject(i)
+                    val id = idDeClave[u.getString("clave")] ?: continue
+                    bitacora.agregarUso(Uso(prendaId = id, fecha = u.getLong("fecha"), outfitId = idOutfitNuevo[u.optLong("outfit")] ?: 0))
+                }
+            }
+            Resultado(nuevas, repetidas, tiposNuevos, coloresNuevos, outfitsNuevos)
         } finally {
             temporal.deleteRecursively()
         }
@@ -180,19 +253,31 @@ class Respaldo(
             appendLine()
             appendLine("## Prendas")
             appendLine()
-            appendLine("| Clave | Tipo | Color | Clima | Palabras clave | Ajuste | Comodidad | Capa | Estado |")
-            appendLine("|---|---|---|---|---|---|---|---|---|")
+            appendLine("| Clave | Tipo | Color | Clima | Palabras clave | Calificación | Ajuste | Comodidad | Veces usada | Estado |")
+            appendLine("|---|---|---|---|---|---|---|---|---|---|")
             lista.forEach { p ->
+                val estado = if (p.necesitaReparacion) "${p.estado} (${p.reparacionNota})" else p.estado
                 appendLine(
                     "| ${p.clave} | ${p.tipo} | ${p.color} | ${p.listaClimas.joinToString(", ")} | " +
-                        "${p.listaEtiquetas.joinToString(", ")} | ${p.ajuste} | ${p.comodidad} | ${p.capa} | ${p.estado} |",
+                        "${p.listaEtiquetas.joinToString(", ")} | ${p.calificacion} | ${p.ajuste} | ${p.comodidad} | " +
+                        "${p.vecesUsada} | $estado |",
                 )
+            }
+            val claveDe = lista.associate { it.id to it.clave }
+            val outfits = bitacora.listaOutfits()
+            if (outfits.isNotEmpty()) {
+                appendLine()
+                appendLine("## Mis outfits guardados")
+                outfits.sortedByDescending { it.estrellas }.forEach { o ->
+                    val fav = if (o.favorito) " ♥" else ""
+                    appendLine("- ${o.nombre} (${o.estilo}, ${o.estrellas} estrellas$fav): ${o.idsPrendas.mapNotNull { claveDe[it] }.joinToString(" + ")}")
+                }
             }
         }
     }
 
     companion object {
-        const val FORMATO = 1
+        const val FORMATO = 2
         private const val ARCHIVO_DATOS = "vestuario.json"
     }
 }

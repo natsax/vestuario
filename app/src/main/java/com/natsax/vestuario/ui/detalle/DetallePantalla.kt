@@ -66,7 +66,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit) {
+fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit, alAbrirOutfit: (com.natsax.vestuario.data.Outfit) -> Unit) {
     var verEspalda by rememberSaveable { mutableStateOf(false) }
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     var editando by rememberSaveable { mutableStateOf(false) }
@@ -131,12 +131,7 @@ fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit) {
                     VerFicha(prenda)
                 }
             } else {
-                Proximamente(
-                    Icons.AutoMirrored.Filled.MenuBook,
-                    "Bitácora",
-                    "En el siguiente paso aquí podrás calificar la prenda con estrellas, anotar observaciones, " +
-                        "ver sus combinaciones favoritas y marcar si necesita reparación.",
-                )
+                BitacoraPrenda(prenda, closet, alAbrirOutfit)
             }
         }
     }

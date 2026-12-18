@@ -1,0 +1,131 @@
+package com.natsax.vestuario.ui.biblioteca
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.natsax.vestuario.data.Outfit
+import com.natsax.vestuario.data.Prenda
+import com.natsax.vestuario.ui.comun.Estrellas
+import com.natsax.vestuario.ui.comun.LocalColores
+import com.natsax.vestuario.ui.comun.Proximamente
+import com.natsax.vestuario.ui.outfit.Lienzo
+import com.natsax.vestuario.ui.outfit.PROPORCION_LIENZO
+import com.natsax.vestuario.ui.outfit.fondoAutomatico
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BibliotecaPantalla(
+    outfits: List<Outfit>,
+    todas: List<Prenda>,
+    alAbrir: (Outfit) -> Unit,
+    alBorrar: (Outfit) -> Unit,
+) {
+    var estilo by rememberSaveable { mutableStateOf<String?>(null) }
+    var mejores by rememberSaveable { mutableStateOf(false) }
+    var favoritos by rememberSaveable { mutableStateOf(false) }
+    var borrar by rememberSaveable { mutableStateOf<Long?>(null) }
+    val porId = todas.associateBy { it.id }
+    val colores = LocalColores.current
+
+    Scaffold(topBar = { TopAppBar(title = { Text("Biblioteca") }) }) { margen ->
+        if (outfits.isEmpty()) {
+            Column(Modifier.padding(margen)) {
+                Proximamente(
+                    Icons.Default.Collections, "Todavía no guardas outfits",
+                    "Arma uno en “Arma tu outfit” y tócale “Guardar outfit”. Aquí los verás por estilo y los mejor calificados.",
+                )
+            }
+            return@Scaffold
+        }
+        val visibles = outfits
+            .filter { (estilo == null || it.estilo == estilo) && (!favoritos || it.favorito) }
+            .let { l -> if (mejores) l.sortedByDescending { it.estrellas } else l }
+
+        Column(Modifier.padding(margen).fillMaxSize()) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { FilterChip(selected = mejores, onClick = { mejores = !mejores }, label = { Text("Mejores") }) }
+                item { FilterChip(selected = favoritos, onClick = { favoritos = !favoritos }, label = { Text("Favoritos") }) }
+                item { FilterChip(selected = estilo == null, onClick = { estilo = null }, label = { Text("Todos los estilos") }) }
+                items(outfits.map { it.estilo }.distinct().sorted()) { e ->
+                    FilterChip(selected = estilo == e, onClick = { estilo = if (estilo == e) null else e }, label = { Text(e) })
+                }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(150.dp),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(visibles, key = { it.id }) { o ->
+                    val prendas = o.idsPrendas.mapNotNull { porId[it] }
+                    Card(Modifier.clickable { alAbrir(o) }) {
+                        Lienzo(
+                            prendas = prendas,
+                            espalda = false,
+                            fondo = fondoAutomatico(prendas, colores),
+                            modifier = Modifier.fillMaxWidth().aspectRatio(PROPORCION_LIENZO),
+                        )
+                        Row(Modifier.padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (o.favorito) Icon(Icons.Default.Favorite, "Favorito", Modifier.size(16.dp), tint = Color(0xFFC8303A))
+                                    Text(o.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text(o.estilo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                Estrellas(o.estrellas, tamano = 14.dp)
+                            }
+                            IconButton(onClick = { borrar = o.id }) { Icon(Icons.Default.Delete, contentDescription = "Borrar outfit") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    outfits.firstOrNull { it.id == borrar }?.let { o ->
+        AlertDialog(
+            onDismissRequest = { borrar = null },
+            title = { Text("¿Borrar “${o.nombre}”?") },
+            text = { Text("Se borra el outfit; tus prendas se quedan en el clóset.") },
+            confirmButton = { TextButton(onClick = { alBorrar(o); borrar = null }) { Text("Borrar") } },
+            dismissButton = { TextButton(onClick = { borrar = null }) { Text("Cancelar") } },
+        )
+    }
+}

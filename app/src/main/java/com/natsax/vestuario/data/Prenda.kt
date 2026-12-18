@@ -9,7 +9,7 @@ data class Prenda(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** Clave que pone la app, por ejemplo BLU-007. */
     val clave: String,
-    /** Nombre del tipo, ver [TipoPrenda]. */
+    /** Nombre del tipo, ver [Tipo]. */
     val tipo: String,
     val color: String,
     /** Climas separados por coma. */
@@ -27,12 +27,25 @@ data class Prenda(
     val ajuste: Int = 0,
     /** Qué tan cómoda es, de 1 a 5 estrellas (0 = sin calificar). */
     val comodidad: Int = 0,
+    /** Calificación general de la bitácora, de 1 a 5 (0 = sin calificar). */
+    val calificacion: Int = 0,
+    val necesitaReparacion: Boolean = false,
+    /** Qué le falta: botón, costura, tintorería… */
+    val reparacionNota: String = "",
+    val vecesUsada: Int = 0,
+    /** Fecha del último uso (0 = nunca). */
+    val ultimoUso: Long = 0,
+    /** Ajuste en el maniquí: corrimiento (fracción del maniquí) y tamaño. */
+    val posX: Float = 0f,
+    val posY: Float = 0f,
+    val escala: Float = 1f,
 ) {
     val listaClimas: List<String> get() = climas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     val listaEtiquetas: List<String> get() = etiquetas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {
         const val ESTADO_EN_USO = "En uso"
+        const val ESTADO_REPARACION = "En reparación"
     }
 }
 

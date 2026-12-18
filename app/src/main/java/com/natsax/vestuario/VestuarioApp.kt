@@ -17,8 +17,8 @@ class VestuarioApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val db = VestuarioDb.crear(this)
-        closet = Closet(db.prendas(), db.catalogo())
+        closet = Closet(db.prendas(), db.catalogo(), db.bitacora())
         quitarFondo = QuitarFondo(this)
-        respaldo = Respaldo(this, db.prendas(), db.catalogo())
+        respaldo = Respaldo(this, db.prendas(), db.catalogo(), db.bitacora())
     }
 }

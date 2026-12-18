@@ -13,8 +13,8 @@ android {
         applicationId = "com.natsax.vestuario"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Llave fija para las versiones de prueba: así cada APK nuevo se instala
@@ -43,6 +43,19 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        getByName("test").assets.srcDir("$projectDir/schemas")
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+        }
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -66,6 +79,11 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.1")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.room:room-testing:2.7.1")
 
     // Quitar el fondo de las fotos dentro del teléfono
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")

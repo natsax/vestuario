@@ -41,6 +41,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.natsax.vestuario.ui.agregar.AgregarPantalla
+import com.natsax.vestuario.ui.biblioteca.BibliotecaPantalla
+import com.natsax.vestuario.ui.outfit.OutfitPantalla
+import com.natsax.vestuario.ui.outfit.OutfitViewModel
+import com.natsax.vestuario.data.Outfit
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.natsax.vestuario.ui.ajustes.AjustesPantalla
 import com.natsax.vestuario.ui.comun.LocalColores
 import com.natsax.vestuario.data.Opciones
@@ -76,6 +82,23 @@ private enum class Pestana(val ruta: String, val titulo: String, val icono: Imag
 @Composable
 private fun Navegacion(app: VestuarioApp) {
     val nav = rememberNavController()
+    val outfitVm: OutfitViewModel = viewModel(
+        factory = viewModelFactory { initializer { OutfitViewModel(app.closet) } },
+    )
+    val todas by app.closet.prendas.collectAsStateWithLifecycle(emptyList())
+    val outfits by app.closet.outfits.collectAsStateWithLifecycle(emptyList())
+    val alcance = rememberCoroutineScope()
+    fun irA(ruta: String) {
+        nav.navigate(ruta) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    fun abrirOutfit(o: Outfit) {
+        outfitVm.cargar(o, todas)
+        irA(Pestana.OUTFIT.ruta)
+    }
     val entrada by nav.currentBackStackEntryAsState()
     val destino = entrada?.destination
     val mostrarBarra = Pestana.entries.any { p -> destino?.hierarchy?.any { it.route == p.ruta } == true }
@@ -88,13 +111,7 @@ private fun Navegacion(app: VestuarioApp) {
                     Pestana.entries.forEach { p ->
                         NavigationBarItem(
                             selected = destino?.hierarchy?.any { it.route == p.ruta } == true,
-                            onClick = {
-                                nav.navigate(p.ruta) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { irA(p.ruta) },
                             icon = { Icon(p.icono, contentDescription = null) },
                             label = { Text(p.titulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
@@ -111,25 +128,22 @@ private fun Navegacion(app: VestuarioApp) {
         Box(contenido) {
             NavHost(nav, startDestination = Pestana.OUTFIT.ruta) {
                 composable(Pestana.OUTFIT.ruta) {
-                    Proximamente(
-                        Pestana.OUTFIT.icono, "Arma tu outfit",
-                        "Aquí estará el maniquí para vestirlo con tus prendas. Llega en el paso 3. " +
-                            "Por ahora empieza a llenar tu clóset.",
-                    )
+                    OutfitPantalla(outfitVm, todas, outfits, alIrAlCloset = { irA(Pestana.CLOSET.ruta) })
                 }
                 composable(Pestana.CLOSET.ruta) {
-                    val prendas by app.closet.prendas.collectAsStateWithLifecycle(emptyList())
                     ClosetPantalla(
-                        prendas = prendas,
+                        prendas = todas,
                         alAgregar = { nav.navigate("agregar") },
                         alAbrir = { id -> nav.navigate("prenda/$id") },
                         alAjustes = { nav.navigate("ajustes") },
                     )
                 }
                 composable(Pestana.BIBLIOTECA.ruta) {
-                    Proximamente(
-                        Pestana.BIBLIOTECA.icono, "Biblioteca",
-                        "Aquí vivirán tus outfits guardados por estilo, los mejor calificados y tus inspiraciones.",
+                    BibliotecaPantalla(
+                        outfits = outfits,
+                        todas = todas,
+                        alAbrir = { abrirOutfit(it) },
+                        alBorrar = { o -> alcance.launch { app.closet.borrarOutfit(o.id) } },
                     )
                 }
                 composable(Pestana.CALENDARIO.ruta) {
@@ -160,7 +174,7 @@ private fun Navegacion(app: VestuarioApp) {
                     val id = e.arguments?.getLong("id") ?: 0L
                     val flujo = remember(id) { app.closet.prenda(id) }
                     val prenda by flujo.collectAsStateWithLifecycle(null)
-                    DetallePantalla(prenda, app.closet, alVolver = { nav.popBackStack() })
+                    DetallePantalla(prenda, app.closet, alVolver = { nav.popBackStack() }, alAbrirOutfit = { abrirOutfit(it) })
                 }
             }
         }

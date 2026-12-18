@@ -65,8 +65,7 @@ object Opciones {
         Tipo("Sandalias", "SAN", "Pies"),
         Tipo("Tacones", "TAC", "Pies"),
         Tipo("Flats", "FLA", "Pies"),
-        // Accesorios
-        Tipo("Bolsa", "BOL", "Accesorio"),
+        // Accesorios (las bolsas llegan en la versión para Google Play)
         Tipo("Cinturón", "CIN", "Accesorio"),
         Tipo("Bufanda", "BUF", "Accesorio"),
         Tipo("Sombrero o gorra", "SOM", "Accesorio"),

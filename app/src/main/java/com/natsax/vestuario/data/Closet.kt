@@ -6,7 +6,11 @@ import kotlinx.coroutines.flow.map
 import java.io.File
 
 /** Todo lo que la app sabe hacer con las prendas guardadas en el teléfono. */
-class Closet(private val dao: PrendaDao, private val catalogo: CatalogoDao) {
+class Closet(
+    private val dao: PrendaDao,
+    private val catalogo: CatalogoDao,
+    private val bitacora: BitacoraDao,
+) {
     val prendas = dao.todas()
 
     /** Tipos de fábrica más los que agregó la usuaria. */
@@ -81,7 +85,51 @@ class Closet(private val dao: PrendaDao, private val catalogo: CatalogoDao) {
 
     suspend fun actualizar(prenda: Prenda) = dao.actualizar(prenda)
 
+    // Bitácora
+
+    fun observaciones(prendaId: Long) = bitacora.observaciones(prendaId)
+
+    suspend fun agregarObservacion(prendaId: Long, texto: String) {
+        if (texto.isBlank()) return
+        bitacora.agregarObservacion(Observacion(prendaId = prendaId, fecha = System.currentTimeMillis(), texto = texto.trim()))
+    }
+
+    suspend fun borrarObservacion(id: Long) = bitacora.borrarObservacion(id)
+
+    /** Suma un uso a cada prenda y lo anota para el calendario. */
+    suspend fun registrarUso(prendas: List<Prenda>, outfitId: Long = 0) {
+        val ahora = System.currentTimeMillis()
+        prendas.forEach { p ->
+            bitacora.agregarUso(Uso(prendaId = p.id, fecha = ahora, outfitId = outfitId))
+            dao.actualizar(p.copy(vecesUsada = p.vecesUsada + 1, ultimoUso = ahora))
+        }
+    }
+
+    suspend fun cambiarReparacion(prenda: Prenda, necesita: Boolean, nota: String) {
+        dao.actualizar(
+            prenda.copy(
+                necesitaReparacion = necesita,
+                reparacionNota = if (necesita) nota.trim() else "",
+                estado = when {
+                    necesita -> Prenda.ESTADO_REPARACION
+                    prenda.estado == Prenda.ESTADO_REPARACION -> Prenda.ESTADO_EN_USO
+                    else -> prenda.estado
+                },
+            ),
+        )
+    }
+
+    // Outfits
+
+    val outfits = bitacora.outfits()
+
+    suspend fun guardarOutfit(outfit: Outfit): Long =
+        if (outfit.id == 0L) bitacora.agregarOutfit(outfit) else { bitacora.actualizarOutfit(outfit); outfit.id }
+
+    suspend fun borrarOutfit(id: Long) = bitacora.borrarOutfit(id)
+
     suspend fun borrar(prenda: Prenda) {
+        bitacora.borrarObservacionesDe(prenda.id)
         dao.borrar(prenda)
         File(prenda.fotoFrente).delete()
         File(prenda.fotoEspalda).delete()
