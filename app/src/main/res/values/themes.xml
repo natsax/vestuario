@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Vestuario" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>
