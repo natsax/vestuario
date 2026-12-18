@@ -29,6 +29,9 @@ class AgregarViewModel(
     private val quitarFondo: QuitarFondo,
 ) : ViewModel() {
 
+    val tipos = closet.tipos
+    val colores = closet.colores
+
     var paso by mutableStateOf(Paso.FRENTE)
         private set
     var frente by mutableStateOf<FotoEstado>(FotoEstado.Vacia)
@@ -128,6 +131,8 @@ class AgregarViewModel(
                     fotoEspalda = quitarFondo.guardar(imgEspalda),
                     fechaRegistro = System.currentTimeMillis(),
                     capa = tipo.capa,
+                    ajuste = ficha.ajuste,
+                    comodidad = ficha.comodidad,
                 ),
             )
             alTerminar()

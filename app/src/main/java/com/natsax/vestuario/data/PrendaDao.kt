@@ -21,6 +21,12 @@ interface PrendaDao {
     @Query("SELECT etiquetas FROM prendas")
     suspend fun todasLasEtiquetas(): List<String>
 
+    @Query("SELECT * FROM prendas ORDER BY clave")
+    suspend fun lista(): List<Prenda>
+
+    @Query("SELECT COUNT(*) FROM prendas WHERE clave = :clave")
+    suspend fun existeClave(clave: String): Int
+
     @Insert
     suspend fun insertar(prenda: Prenda): Long
 

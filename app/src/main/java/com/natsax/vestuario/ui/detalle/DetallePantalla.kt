@@ -50,11 +50,13 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.natsax.vestuario.data.Closet
 import com.natsax.vestuario.data.Prenda
-import com.natsax.vestuario.data.TipoPrenda
+import com.natsax.vestuario.data.Tipo
 import com.natsax.vestuario.ui.comun.FichaDatos
 import com.natsax.vestuario.ui.comun.FichaFormulario
 import com.natsax.vestuario.ui.comun.FondoCuadritos
 import com.natsax.vestuario.ui.comun.MuestraColor
+import com.natsax.vestuario.ui.comun.Estrellas
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.natsax.vestuario.ui.comun.Proximamente
 import kotlinx.coroutines.launch
 import java.io.File
@@ -174,6 +176,14 @@ private fun VerFicha(prenda: Prenda) {
         }
         Dato("Clima", prenda.listaClimas.joinToString(", "))
         Dato("Palabras clave", prenda.listaEtiquetas.joinToString(", ").ifEmpty { "—" })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Ajuste", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(140.dp))
+            if (prenda.ajuste > 0) Estrellas(prenda.ajuste, tamano = 20.dp) else Text("Sin calificar")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Comodidad", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(140.dp))
+            if (prenda.comodidad > 0) Estrellas(prenda.comodidad, tamano = 20.dp) else Text("Sin calificar")
+        }
         HorizontalDivider()
         Dato("Registrada", fecha)
         Dato("Capa en el maniquí", prenda.capa)
@@ -191,10 +201,13 @@ private fun Dato(nombre: String, valor: String) {
 
 @Composable
 private fun EditarFicha(prenda: Prenda, closet: Closet, alTerminar: (Prenda?) -> Unit) {
+    val colores by closet.colores.collectAsStateWithLifecycle(emptyList())
     var datos by remember(prenda.id) {
         mutableStateOf(
             FichaDatos(
-                tipo = TipoPrenda.deNombre(prenda.tipo),
+                tipo = Tipo(prenda.tipo, prenda.clave.substringBefore('-'), prenda.capa),
+                ajuste = prenda.ajuste,
+                comodidad = prenda.comodidad,
                 color = prenda.color,
                 climas = prenda.listaClimas.toSet(),
                 etiquetas = (prenda.listaEtiquetas + listOf("", "", "")).take(3),
@@ -208,6 +221,8 @@ private fun EditarFicha(prenda: Prenda, closet: Closet, alTerminar: (Prenda?) ->
         FichaFormulario(
             datos = datos,
             onCambio = { datos = it },
+            tipos = listOfNotNull(datos.tipo),
+            colores = colores,
             etiquetasUsadas = usadas,
             clave = prenda.clave,
             tipoEditable = false,
@@ -222,6 +237,8 @@ private fun EditarFicha(prenda: Prenda, closet: Closet, alTerminar: (Prenda?) ->
                             color = datos.color ?: prenda.color,
                             climas = datos.climas.joinToString(","),
                             etiquetas = datos.etiquetas.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(","),
+                            ajuste = datos.ajuste,
+                            comodidad = datos.comodidad,
                         ),
                     )
                 },

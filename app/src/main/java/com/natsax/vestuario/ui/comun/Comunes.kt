@@ -2,6 +2,7 @@ package com.natsax.vestuario.ui.comun
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,10 +69,19 @@ fun FondoCuadritos(modifier: Modifier = Modifier, contenido: @Composable () -> U
     }
 }
 
+/** Colores disponibles (de fábrica y propios) para dibujar las muestras. */
+val LocalColores = staticCompositionLocalOf { Opciones.colores }
+
 /** Circulito con el color de la prenda. */
 @Composable
 fun MuestraColor(nombre: String, modifier: Modifier = Modifier) {
-    val argb = Opciones.colores.firstOrNull { it.first == nombre }?.second ?: 0L
+    val argb = LocalColores.current.firstOrNull { it.nombre == nombre }?.argb ?: 0L
+    MuestraArgb(argb, modifier)
+}
+
+/** Circulito de un color; argb 0 dibuja un multicolor. */
+@Composable
+fun MuestraArgb(argb: Long, modifier: Modifier = Modifier) {
     val base = modifier.size(18.dp).clip(CircleShape)
         .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
     if (argb == 0L) {
@@ -81,5 +94,28 @@ fun MuestraColor(nombre: String, modifier: Modifier = Modifier) {
         }
     } else {
         Box(base.background(Color(argb)))
+    }
+}
+
+/** Fila de 5 estrellas. Si [alCambiar] es null solo se muestra. Tocar la misma estrella la quita. */
+@Composable
+fun Estrellas(valor: Int, alCambiar: ((Int) -> Unit)? = null, tamano: androidx.compose.ui.unit.Dp = 32.dp) {
+    androidx.compose.foundation.layout.Row {
+        for (i in 1..5) {
+            val llena = i <= valor
+            val icono = if (llena) androidx.compose.material.icons.Icons.Filled.Star
+            else androidx.compose.material.icons.Icons.Outlined.StarOutline
+            val mod = if (alCambiar != null) {
+                Modifier.size(tamano + 8.dp).clip(CircleShape)
+                    .clickable { alCambiar(if (valor == i) 0 else i) }
+                    .padding(4.dp)
+            } else Modifier.size(tamano)
+            Icon(
+                icono,
+                contentDescription = "$i estrellas",
+                tint = if (llena) Color(0xFFE0A526) else MaterialTheme.colorScheme.outline,
+                modifier = mod,
+            )
+        }
     }
 }

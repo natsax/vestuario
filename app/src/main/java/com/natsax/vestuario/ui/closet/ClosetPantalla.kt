@@ -19,6 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -39,17 +43,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.natsax.vestuario.data.Prenda
-import com.natsax.vestuario.data.TipoPrenda
 import com.natsax.vestuario.ui.comun.FondoCuadritos
 import com.natsax.vestuario.ui.comun.MuestraColor
 import com.natsax.vestuario.ui.comun.Proximamente
 import java.io.File
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClosetPantalla(
     prendas: List<Prenda>,
     alAgregar: () -> Unit,
     alAbrir: (Long) -> Unit,
+    alAjustes: () -> Unit,
 ) {
     var tipo by rememberSaveable { mutableStateOf<String?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
@@ -60,6 +65,16 @@ fun ClosetPantalla(
     }
 
     Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Mi clóset") },
+                actions = {
+                    IconButton(onClick = alAjustes) {
+                        Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = alAgregar,
@@ -95,11 +110,11 @@ fun ClosetPantalla(
                 item {
                     FilterChip(selected = tipo == null, onClick = { tipo = null }, label = { Text("Todo") })
                 }
-                items(TipoPrenda.entries) { t ->
+                items(prendas.map { it.tipo }.distinct().sorted()) { t ->
                     FilterChip(
-                        selected = tipo == t.nombre,
-                        onClick = { tipo = if (tipo == t.nombre) null else t.nombre },
-                        label = { Text(t.nombre) },
+                        selected = tipo == t,
+                        onClick = { tipo = if (tipo == t) null else t },
+                        label = { Text(t) },
                     )
                 }
             }

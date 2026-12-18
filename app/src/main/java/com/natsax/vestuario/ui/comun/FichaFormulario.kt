@@ -21,15 +21,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import com.natsax.vestuario.data.ColorPrenda
 import com.natsax.vestuario.data.Opciones
-import com.natsax.vestuario.data.TipoPrenda
+import com.natsax.vestuario.data.Tipo
 
 /** Lo que llena la usuaria en la ficha. */
 data class FichaDatos(
-    val tipo: TipoPrenda? = null,
+    val tipo: Tipo? = null,
     val color: String? = null,
     val climas: Set<String> = emptySet(),
     val etiquetas: List<String> = listOf("", "", ""),
+    val ajuste: Int = 0,
+    val comodidad: Int = 0,
 ) {
     val completa: Boolean get() = tipo != null && color != null && climas.isNotEmpty()
 }
@@ -39,6 +42,8 @@ data class FichaDatos(
 fun FichaFormulario(
     datos: FichaDatos,
     onCambio: (FichaDatos) -> Unit,
+    tipos: List<Tipo>,
+    colores: List<ColorPrenda>,
     etiquetasUsadas: List<String>,
     clave: String?,
     tipoEditable: Boolean = true,
@@ -55,24 +60,40 @@ fun FichaFormulario(
             )
         }
 
-        Seccion("Tipo") {
-            TipoPrenda.entries.forEach { tipo ->
-                FilterChip(
-                    selected = datos.tipo == tipo,
-                    onClick = { if (tipoEditable) onCambio(datos.copy(tipo = tipo)) },
-                    enabled = tipoEditable || datos.tipo == tipo,
-                    label = { Text(tipo.nombre) },
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tipo", style = MaterialTheme.typography.labelLarge)
+            if (!tipoEditable) {
+                Text(
+                    "El tipo no se cambia porque de él sale la clave.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
                 )
+            }
+            Opciones.capas.forEach { capa ->
+                val deCapa = tipos.filter { it.capa == capa }
+                if (deCapa.isNotEmpty()) {
+                    Text(capa, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        deCapa.forEach { tipo ->
+                            FilterChip(
+                                selected = datos.tipo?.nombre == tipo.nombre,
+                                onClick = { if (tipoEditable) onCambio(datos.copy(tipo = tipo)) },
+                                enabled = tipoEditable || datos.tipo?.nombre == tipo.nombre,
+                                label = { Text(tipo.nombre) },
+                            )
+                        }
+                    }
+                }
             }
         }
 
         Seccion("Color") {
-            Opciones.colores.forEach { (nombre, _) ->
+            colores.forEach { c ->
                 FilterChip(
-                    selected = datos.color == nombre,
-                    onClick = { onCambio(datos.copy(color = nombre)) },
-                    label = { Text(nombre) },
-                    leadingIcon = { MuestraColor(nombre) },
+                    selected = datos.color == c.nombre,
+                    onClick = { onCambio(datos.copy(color = c.nombre)) },
+                    label = { Text(c.nombre) },
+                    leadingIcon = { MuestraArgb(c.argb) },
                 )
             }
         }
@@ -91,6 +112,13 @@ fun FichaFormulario(
                     } else null,
                 )
             }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Ajuste (qué tan bien te queda)", style = MaterialTheme.typography.labelLarge)
+            Estrellas(datos.ajuste, alCambiar = { onCambio(datos.copy(ajuste = it)) })
+            Text("Comodidad", style = MaterialTheme.typography.labelLarge)
+            Estrellas(datos.comodidad, alCambiar = { onCambio(datos.copy(comodidad = it)) })
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.natsax.vestuario.ui.comun.FichaFormulario
 import com.natsax.vestuario.ui.comun.FondoCuadritos
 import java.io.File
@@ -234,9 +235,13 @@ private fun PasoFicha(vm: AgregarViewModel, alSalir: () -> Unit) {
             }
         }
 
+        val tipos by vm.tipos.collectAsStateWithLifecycle(emptyList())
+        val colores by vm.colores.collectAsStateWithLifecycle(emptyList())
         FichaFormulario(
             datos = vm.ficha,
             onCambio = vm::cambiarFicha,
+            tipos = tipos,
+            colores = colores,
             etiquetasUsadas = vm.etiquetasUsadas,
             clave = vm.clave,
         )

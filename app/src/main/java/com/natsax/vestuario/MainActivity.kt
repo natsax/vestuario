@@ -41,6 +41,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.natsax.vestuario.ui.agregar.AgregarPantalla
+import com.natsax.vestuario.ui.ajustes.AjustesPantalla
+import com.natsax.vestuario.ui.comun.LocalColores
+import com.natsax.vestuario.data.Opciones
+import androidx.compose.runtime.CompositionLocalProvider
 import com.natsax.vestuario.ui.agregar.AgregarViewModel
 import com.natsax.vestuario.ui.closet.ClosetPantalla
 import com.natsax.vestuario.ui.comun.Proximamente
@@ -53,7 +57,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as VestuarioApp
         setContent {
-            VestuarioTema { Navegacion(app) }
+            VestuarioTema {
+                val colores by app.closet.colores.collectAsStateWithLifecycle(Opciones.colores)
+                CompositionLocalProvider(LocalColores provides colores) { Navegacion(app) }
+            }
         }
     }
 }
@@ -116,6 +123,7 @@ private fun Navegacion(app: VestuarioApp) {
                         prendas = prendas,
                         alAgregar = { nav.navigate("agregar") },
                         alAbrir = { id -> nav.navigate("prenda/$id") },
+                        alAjustes = { nav.navigate("ajustes") },
                     )
                 }
                 composable(Pestana.BIBLIOTECA.ruta) {
@@ -135,6 +143,9 @@ private fun Navegacion(app: VestuarioApp) {
                         Pestana.LISTAS.icono, "Listas",
                         "Aquí estarán tu lista de Compras y tu lista de Limpieza.",
                     )
+                }
+                composable("ajustes") {
+                    AjustesPantalla(app.closet, app.respaldo, alVolver = { nav.popBackStack() })
                 }
                 composable("agregar") {
                     val vm: AgregarViewModel = viewModel(
