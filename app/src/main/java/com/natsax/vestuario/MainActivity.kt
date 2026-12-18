@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Checklist
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Checkroom
@@ -63,7 +63,7 @@ private enum class Pestana(val ruta: String, val titulo: String, val icono: Imag
     CLOSET("closet", "Clóset", Icons.Default.Checkroom),
     BIBLIOTECA("biblioteca", "Biblioteca", Icons.Default.Collections),
     CALENDARIO("calendario", "Calendario", Icons.Default.CalendarMonth),
-    LISTAS("listas", "Listas", Icons.AutoMirrored.Filled.Checklist),
+    LISTAS("listas", "Listas", Icons.Default.Checklist),
 }
 
 @Composable
