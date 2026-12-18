@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 
 /** Comprueba que las prendas guardadas en versiones anteriores sobreviven a la actualización. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class MigracionTest {
     private val nombre = "prueba-migracion.db"
 
