@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.natsax.vestuario.data.Closet
 import com.natsax.vestuario.data.Opciones
 import com.natsax.vestuario.data.Respaldo
+import com.natsax.vestuario.data.Preferencias
 import com.natsax.vestuario.data.prefijoSugerido
 import com.natsax.vestuario.ui.comun.MuestraArgb
 import kotlinx.coroutines.launch
@@ -70,7 +71,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AjustesPantalla(closet: Closet, respaldo: Respaldo, alVolver: () -> Unit) {
+fun AjustesPantalla(closet: Closet, respaldo: Respaldo, preferencias: Preferencias, alVolver: () -> Unit) {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
     val tipos by closet.tipos.collectAsStateWithLifecycle(emptyList())
@@ -197,6 +198,26 @@ fun AjustesPantalla(closet: Closet, respaldo: Respaldo, alVolver: () -> Unit) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Agregar color")
+                }
+            }
+            HorizontalDivider()
+
+            // Alarma de prendas olvidadas
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val meses by preferencias.mesesOlvidada.collectAsStateWithLifecycle()
+                Text("Alarma de prendas olvidadas", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Te aviso cuando una prenda lleve este tiempo sin usarse (como máximo un aviso por semana, con todas juntas).",
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Preferencias.opcionesMeses.forEach { m ->
+                        FilterChip(
+                            selected = meses == m,
+                            onClick = { preferencias.cambiarMesesOlvidada(m) },
+                            label = { Text(if (m == 12) "1 año" else if (m == 24) "2 años" else "$m meses") },
+                        )
+                    }
                 }
             }
             HorizontalDivider()

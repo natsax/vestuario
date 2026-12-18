@@ -23,7 +23,7 @@ class MigracionTest {
     val ayudante = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), VestuarioDb::class.java)
 
     @Test
-    fun deVersion1AVersion3ConservaLasPrendas() {
+    fun deVersion1AVersion4ConservaLasPrendas() {
         ayudante.createDatabase(nombre, 1).apply {
             execSQL(
                 "INSERT INTO prendas (clave, tipo, color, climas, etiquetas, fotoFrente, fotoEspalda, " +
@@ -32,10 +32,10 @@ class MigracionTest {
             )
             close()
         }
-        ayudante.runMigrationsAndValidate(nombre, 3, true, VestuarioDb.DE_1_A_2, VestuarioDb.DE_2_A_3).close()
+        ayudante.runMigrationsAndValidate(nombre, 4, true, *VestuarioDb.migraciones).close()
 
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), VestuarioDb::class.java, nombre)
-            .addMigrations(VestuarioDb.DE_1_A_2, VestuarioDb.DE_2_A_3)
+            .addMigrations(*VestuarioDb.migraciones)
             .allowMainThreadQueries()
             .build()
         val prendas = runBlocking { db.prendas().todas().first() }
@@ -46,11 +46,13 @@ class MigracionTest {
         assertEquals(0, p.ajuste)
         assertEquals(1f, p.escala)
         assertEquals(false, p.necesitaReparacion)
+        assertEquals(0L, p.posponerAlarmaHasta)
+        assertEquals(true, p.activa)
         db.close()
     }
 
     @Test
-    fun deVersion2AVersion3ConservaLasPrendas() {
+    fun deVersion2AVersion4ConservaLasPrendas() {
         ayudante.createDatabase(nombre, 2).apply {
             execSQL(
                 "INSERT INTO prendas (clave, tipo, color, climas, etiquetas, fotoFrente, fotoEspalda, " +
@@ -60,6 +62,26 @@ class MigracionTest {
             execSQL("INSERT INTO tipos_propios (nombre, prefijo, capa) VALUES ('Kimono', 'KIM', 'Encima')")
             close()
         }
-        ayudante.runMigrationsAndValidate(nombre, 3, true, VestuarioDb.DE_2_A_3).close()
+        ayudante.runMigrationsAndValidate(nombre, 4, true, VestuarioDb.DE_2_A_3, VestuarioDb.DE_3_A_4).close()
+    }
+
+    @Test
+    fun deVersion3AVersion4ConservaOutfitsYBitacora() {
+        ayudante.createDatabase(nombre, 3).apply {
+            execSQL(
+                "INSERT INTO prendas (clave, tipo, color, climas, etiquetas, fotoFrente, fotoEspalda, fechaRegistro, " +
+                    "capa, estado, ajuste, comodidad, calificacion, necesitaReparacion, reparacionNota, vecesUsada, " +
+                    "ultimoUso, posX, posY, escala) VALUES ('VES-001', 'Vestido', 'Negro', 'Templado', '', '/f.png', " +
+                    "'/e.png', 1734550000000, 'Cuerpo completo', 'En uso', 3, 4, 5, 0, '', 2, 1734560000000, 0.1, 0, 1.2)",
+            )
+            execSQL("INSERT INTO outfits (nombre, estilo, estrellas, favorito, fecha, prendas) VALUES ('Cena', 'Elegante', 5, 1, 1734560000000, '1')")
+            execSQL("INSERT INTO observaciones (prendaId, fecha, texto) VALUES (1, 1734560000000, 'se arruga')")
+            close()
+        }
+        ayudante.runMigrationsAndValidate(nombre, 4, true, VestuarioDb.DE_3_A_4).apply {
+            query("SELECT COUNT(*) FROM outfits").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+            query("SELECT escala FROM prendas").use { it.moveToFirst(); assertEquals(1.2, it.getDouble(0), 0.001) }
+            close()
+        }
     }
 }

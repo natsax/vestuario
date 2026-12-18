@@ -10,6 +10,7 @@ class Closet(
     private val dao: PrendaDao,
     private val catalogo: CatalogoDao,
     private val bitacora: BitacoraDao,
+    private val listas: ListasDao,
 ) {
     val prendas = dao.todas()
 
@@ -96,13 +97,83 @@ class Closet(
 
     suspend fun borrarObservacion(id: Long) = bitacora.borrarObservacion(id)
 
-    /** Suma un uso a cada prenda y lo anota para el calendario. */
-    suspend fun registrarUso(prendas: List<Prenda>, outfitId: Long = 0) {
-        val ahora = System.currentTimeMillis()
+    /** Suma un uso a cada prenda y lo anota para el calendario. [fecha] puede ser un día pasado. */
+    suspend fun registrarUso(prendas: List<Prenda>, outfitId: Long = 0, fecha: Long = System.currentTimeMillis()) {
         prendas.forEach { p ->
-            bitacora.agregarUso(Uso(prendaId = p.id, fecha = ahora, outfitId = outfitId))
-            dao.actualizar(p.copy(vecesUsada = p.vecesUsada + 1, ultimoUso = ahora))
+            // Se relee la prenda para no pisar cambios recientes
+            val actual = dao.buscar(p.id) ?: p
+            bitacora.agregarUso(Uso(prendaId = p.id, fecha = fecha, outfitId = outfitId))
+            dao.actualizar(
+                p.copy(
+                    vecesUsada = actual.vecesUsada + 1,
+                    ultimoUso = maxOf(actual.ultimoUso, fecha),
+                    posponerAlarmaHasta = 0,
+                ),
+            )
         }
+    }
+
+    val usos = bitacora.usos()
+
+    // Limpieza
+
+    suspend fun mandarALimpieza(prenda: Prenda) = dao.actualizar(prenda.copy(estado = Prenda.ESTADO_LIMPIEZA))
+
+    suspend fun regresarAlCloset(prenda: Prenda) = dao.actualizar(
+        prenda.copy(estado = if (prenda.necesitaReparacion) Prenda.ESTADO_REPARACION else Prenda.ESTADO_EN_USO),
+    )
+
+    /** Donada, vendida o tirada: sale del clóset y queda en el historial con su ficha. */
+    suspend fun darSalida(prenda: Prenda, destino: String) = dao.actualizar(prenda.copy(estado = destino))
+
+    suspend fun posponerAlarma(prenda: Prenda, meses: Int = 3) =
+        dao.actualizar(prenda.copy(posponerAlarmaHasta = Fechas.sumarMeses(System.currentTimeMillis(), meses)))
+
+    /** Prendas activas que llevan más de [meses] sin usarse (contando desde el alta si nunca se usaron). */
+    fun olvidadas(prendas: List<Prenda>, meses: Int, ahora: Long = System.currentTimeMillis()): List<Prenda> {
+        val limite = Fechas.restarMeses(ahora, meses)
+        return prendas.filter { p ->
+            p.activa && p.posponerAlarmaHasta < ahora &&
+                (if (p.ultimoUso > 0) p.ultimoUso else p.fechaRegistro) < limite
+        }.sortedBy { if (it.ultimoUso > 0) it.ultimoUso else it.fechaRegistro }
+    }
+
+    suspend fun listaPrendas() = dao.lista()
+
+    // Compras
+
+    val compras = listas.compras()
+
+    suspend fun agregarCompra(texto: String, nota: String, origen: String = Compra.ORIGEN_MANO) {
+        if (texto.isBlank()) return
+        listas.agregarCompra(Compra(texto = texto.trim(), nota = nota.trim(), origen = origen, fecha = System.currentTimeMillis()))
+    }
+
+    suspend fun marcarComprada(c: Compra, comprada: Boolean) = listas.actualizarCompra(c.copy(comprada = comprada))
+
+    suspend fun borrarCompra(id: Long) = listas.borrarCompra(id)
+
+    // Calendario
+
+    val agenda = listas.agenda()
+
+    suspend fun agendar(dia: Long, nombre: String, prendas: List<Long>, outfitId: Long = 0) {
+        if (prendas.isEmpty()) return
+        listas.agendar(Agendado(dia = Fechas.inicioDelDia(dia), nombre = nombre, prendas = prendas.joinToString(","), outfitId = outfitId))
+    }
+
+    suspend fun quitarAgendado(id: Long) = listas.quitarAgendado(id)
+
+    suspend fun agendaDeHoy() = listas.agendaDelDia(Fechas.inicioDelDia())
+
+    /** Confirma "Lo usé" de un outfit agendado: suma el uso a sus prendas ese día. */
+    suspend fun confirmarAgendado(id: Long) {
+        val a = listas.agendado(id) ?: return
+        if (a.usado) return
+        val prendas = a.idsPrendas.mapNotNull { dao.buscar(it) }
+        val fecha = if (a.dia == Fechas.inicioDelDia()) System.currentTimeMillis() else a.dia + 12 * 60 * 60 * 1000
+        registrarUso(prendas, a.outfitId, fecha)
+        listas.actualizarAgendado(a.copy(usado = true))
     }
 
     suspend fun cambiarReparacion(prenda: Prenda, necesita: Boolean, nota: String) {

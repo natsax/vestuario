@@ -1,6 +1,17 @@
 package com.natsax.vestuario
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import com.natsax.vestuario.avisos.Avisos
+import com.natsax.vestuario.ui.calendario.AhorroPantalla
+import com.natsax.vestuario.ui.calendario.CalendarioPantalla
+import com.natsax.vestuario.ui.calendario.OlvidadasPantalla
+import com.natsax.vestuario.ui.listas.ListasPantalla
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -58,16 +69,33 @@ import com.natsax.vestuario.ui.detalle.DetallePantalla
 import com.natsax.vestuario.ui.theme.VestuarioTema
 
 class MainActivity : ComponentActivity() {
+    /** Pantalla a abrir cuando se toca un aviso. */
+    private val abrir = mutableStateOf<String?>(null)
+
+    private val pedirPermiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as VestuarioApp
+        abrir.value = intent?.getStringExtra(Avisos.EXTRA_ABRIR)
+        if (Build.VERSION.SDK_INT >= 33 && !app.preferencias.pidioPermisoAvisos) {
+            app.preferencias.pidioPermisoAvisos = true
+            pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             VestuarioTema {
                 val colores by app.closet.colores.collectAsStateWithLifecycle(Opciones.colores)
-                CompositionLocalProvider(LocalColores provides colores) { Navegacion(app) }
+                CompositionLocalProvider(LocalColores provides colores) {
+                    Navegacion(app, abrir.value) { abrir.value = null }
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        abrir.value = intent.getStringExtra(Avisos.EXTRA_ABRIR)
     }
 }
 
@@ -80,7 +108,7 @@ private enum class Pestana(val ruta: String, val titulo: String, val icono: Imag
 }
 
 @Composable
-private fun Navegacion(app: VestuarioApp) {
+private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
     val nav = rememberNavController()
     val outfitVm: OutfitViewModel = viewModel(
         factory = viewModelFactory { initializer { OutfitViewModel(app.closet) } },
@@ -94,6 +122,18 @@ private fun Navegacion(app: VestuarioApp) {
             launchSingleTop = true
             restoreState = true
         }
+    }
+    val usos by app.closet.usos.collectAsStateWithLifecycle(emptyList())
+    val agenda by app.closet.agenda.collectAsStateWithLifecycle(emptyList())
+    val compras by app.closet.compras.collectAsStateWithLifecycle(emptyList())
+    val meses by app.preferencias.mesesOlvidada.collectAsStateWithLifecycle()
+    val olvidadas = app.closet.olvidadas(todas, meses)
+    LaunchedEffect(abrir) {
+        when (abrir) {
+            Avisos.ABRIR_OLVIDADAS -> nav.navigate("olvidadas")
+            Avisos.ABRIR_CALENDARIO -> irA(Pestana.CALENDARIO.ruta)
+        }
+        if (abrir != null) alAbrir()
     }
     fun abrirOutfit(o: Outfit) {
         outfitVm.cargar(o, todas)
@@ -132,7 +172,7 @@ private fun Navegacion(app: VestuarioApp) {
                 }
                 composable(Pestana.CLOSET.ruta) {
                     ClosetPantalla(
-                        prendas = todas,
+                        todas = todas,
                         alAgregar = { nav.navigate("agregar") },
                         alAbrir = { id -> nav.navigate("prenda/$id") },
                         alAjustes = { nav.navigate("ajustes") },
@@ -147,19 +187,37 @@ private fun Navegacion(app: VestuarioApp) {
                     )
                 }
                 composable(Pestana.CALENDARIO.ruta) {
-                    Proximamente(
-                        Pestana.CALENDARIO.icono, "Calendario",
-                        "Aquí verás lo que usaste cada día, agendarás outfits, harás el sorteo y el plan de Ahorro de prendas.",
+                    CalendarioPantalla(
+                        closet = app.closet, todas = todas, outfits = outfits, usos = usos, agenda = agenda,
+                        olvidadas = olvidadas.size,
+                        alSortear = { outfitVm.sortear(todas); irA(Pestana.OUTFIT.ruta) },
+                        alAhorro = { nav.navigate("ahorro") },
+                        alOlvidadas = { nav.navigate("olvidadas") },
                     )
                 }
                 composable(Pestana.LISTAS.ruta) {
-                    Proximamente(
-                        Pestana.LISTAS.icono, "Listas",
-                        "Aquí estarán tu lista de Compras y tu lista de Limpieza.",
+                    ListasPantalla(
+                        closet = app.closet, compras = compras, todas = todas,
+                        alDarDeAlta = { nav.navigate("agregar") },
+                        alAbrirPrenda = { id -> nav.navigate("prenda/$id") },
                     )
                 }
+                composable("olvidadas") {
+                    OlvidadasPantalla(
+                        olvidadas = olvidadas, meses = meses, closet = app.closet,
+                        alArmar = { p ->
+                            outfitVm.empezarDeCero(todas)
+                            outfitVm.agregar(p, todas)
+                            irA(Pestana.OUTFIT.ruta)
+                        },
+                        alVolver = { nav.popBackStack() },
+                    )
+                }
+                composable("ahorro") {
+                    AhorroPantalla(todas, app.closet, alVolver = { nav.popBackStack() })
+                }
                 composable("ajustes") {
-                    AjustesPantalla(app.closet, app.respaldo, alVolver = { nav.popBackStack() })
+                    AjustesPantalla(app.closet, app.respaldo, app.preferencias, alVolver = { nav.popBackStack() })
                 }
                 composable("agregar") {
                     val vm: AgregarViewModel = viewModel(

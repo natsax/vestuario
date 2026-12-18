@@ -117,7 +117,7 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     /** Arma un outfit al azar con lo que hay en el clóset. */
     fun sortear(todas: List<Prenda>) {
         guardarAcomodos(todas)
-        val disponibles = todas.filter { !it.necesitaReparacion && it.estado != "En Limpieza" }
+        val disponibles = todas.filter { it.activa && !it.necesitaReparacion }
         fun una(capa: String) = disponibles.filter { it.capa == capa }.randomOrNull()
         val arriba = una("Arriba")
         val abajo = una("Abajo")

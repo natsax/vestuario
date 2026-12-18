@@ -25,6 +25,7 @@ class Respaldo(
     private val prendas: PrendaDao,
     private val catalogo: CatalogoDao,
     private val bitacora: BitacoraDao,
+    private val listas: ListasDao,
 ) {
     data class Resultado(val prendasNuevas: Int, val prendasRepetidas: Int, val tipos: Int, val colores: Int, val outfits: Int = 0)
 
@@ -59,6 +60,7 @@ class Respaldo(
                         .put("reparacionNota", p.reparacionNota).put("vecesUsada", p.vecesUsada)
                         .put("ultimoUso", p.ultimoUso).put("posX", p.posX.toDouble())
                         .put("posY", p.posY.toDouble()).put("escala", p.escala.toDouble())
+                        .put("posponerAlarmaHasta", p.posponerAlarmaHasta)
                         .put("fotoFrente", frente).put("fotoEspalda", espalda),
                 )
             }
@@ -84,6 +86,19 @@ class Respaldo(
             bitacora.todosLosUsos().forEach { u ->
                 val clave = claveDe[u.prendaId] ?: return@forEach
                 put(JSONObject().put("clave", clave).put("fecha", u.fecha).put("outfit", u.outfitId))
+            }
+        })
+        json.put("compras", JSONArray().apply {
+            listas.listaCompras().forEach { c ->
+                put(JSONObject().put("texto", c.texto).put("nota", c.nota).put("origen", c.origen).put("comprada", c.comprada).put("fecha", c.fecha))
+            }
+        })
+        json.put("agenda", JSONArray().apply {
+            listas.listaAgenda().forEach { a ->
+                put(
+                    JSONObject().put("dia", a.dia).put("nombre", a.nombre).put("usado", a.usado).put("outfit", a.outfitId)
+                        .put("prendas", JSONArray(a.idsPrendas.mapNotNull { claveDe[it] })),
+                )
             }
         })
         val salida = context.contentResolver.openOutputStream(destino) ?: error("No se pudo crear el archivo")
@@ -191,6 +206,7 @@ class Respaldo(
                             posX = p.optDouble("posX", 0.0).toFloat(),
                             posY = p.optDouble("posY", 0.0).toFloat(),
                             escala = p.optDouble("escala", 1.0).toFloat(),
+                            posponerAlarmaHasta = p.optLong("posponerAlarmaHasta", 0),
                         ),
                     ).also { idNuevo -> idDeClave[clave] = idNuevo }
                     nuevas++
@@ -229,6 +245,35 @@ class Respaldo(
                     val u = arr.getJSONObject(i)
                     val id = idDeClave[u.getString("clave")] ?: continue
                     bitacora.agregarUso(Uso(prendaId = id, fecha = u.getLong("fecha"), outfitId = idOutfitNuevo[u.optLong("outfit")] ?: 0))
+                }
+            }
+            val comprasActuales = listas.listaCompras().map { it.texto.lowercase() }.toSet()
+            json.optJSONArray("compras")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val c = arr.getJSONObject(i)
+                    if (c.getString("texto").lowercase() in comprasActuales) continue
+                    listas.agregarCompra(
+                        Compra(
+                            texto = c.getString("texto"), nota = c.optString("nota"),
+                            origen = c.optString("origen", Compra.ORIGEN_MANO), comprada = c.optBoolean("comprada"),
+                            fecha = c.optLong("fecha", System.currentTimeMillis()),
+                        ),
+                    )
+                }
+            }
+            val agendaActual = listas.listaAgenda().map { it.dia to it.nombre }.toSet()
+            json.optJSONArray("agenda")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val a = arr.getJSONObject(i)
+                    val claves = a.getJSONArray("prendas")
+                    val ids = (0 until claves.length()).mapNotNull { todas[claves.getString(it)] }
+                    if (ids.isEmpty() || (a.getLong("dia") to a.getString("nombre")) in agendaActual) continue
+                    listas.agendar(
+                        Agendado(
+                            dia = a.getLong("dia"), nombre = a.getString("nombre"), prendas = ids.joinToString(","),
+                            outfitId = idOutfitNuevo[a.optLong("outfit")] ?: 0, usado = a.optBoolean("usado"),
+                        ),
+                    )
                 }
             }
             Resultado(nuevas, repetidas, tiposNuevos, coloresNuevos, outfitsNuevos)
@@ -277,7 +322,7 @@ class Respaldo(
     }
 
     companion object {
-        const val FORMATO = 2
+        const val FORMATO = 3
         private const val ARCHIVO_DATOS = "vestuario.json"
     }
 }

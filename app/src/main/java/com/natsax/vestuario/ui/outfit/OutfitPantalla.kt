@@ -193,7 +193,7 @@ fun OutfitPantalla(
 
     if (elegir) {
         ModalBottomSheet(onDismissRequest = { elegir = false }) {
-            ElegirPrenda(todas.filter { it.tipo != "Bolsa" }) { p ->
+            ElegirPrenda(todas.filter { it.activa && it.tipo != "Bolsa" }) { p ->
                 vm.agregar(p, todas)
                 elegir = false
             }

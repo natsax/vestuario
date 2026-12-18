@@ -13,8 +13,8 @@ android {
         applicationId = "com.natsax.vestuario"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // Llave fija para las versiones de prueba: así cada APK nuevo se instala
@@ -71,6 +71,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.navigation:navigation-compose:2.8.9")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     implementation("androidx.room:room-runtime:2.7.1")
     implementation("androidx.room:room-ktx:2.7.1")

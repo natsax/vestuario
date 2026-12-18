@@ -51,11 +51,13 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClosetPantalla(
-    prendas: List<Prenda>,
+    todas: List<Prenda>,
     alAgregar: () -> Unit,
     alAbrir: (Long) -> Unit,
     alAjustes: () -> Unit,
 ) {
+    // Las prendas en Limpieza o que ya salieron se ven en Listas › Limpieza
+    val prendas = todas.filter { it.activa }
     var tipo by rememberSaveable { mutableStateOf<String?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
 
@@ -156,6 +158,7 @@ private fun TarjetaPrenda(prenda: Prenda, alTocar: () -> Unit) {
         ) {
             MuestraColor(prenda.color)
             Text(prenda.clave, style = MaterialTheme.typography.labelLarge)
+            if (prenda.necesitaReparacion) Text("· reparar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }

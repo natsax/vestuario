@@ -129,6 +129,14 @@ fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit, alAbr
                     }
                 } else {
                     VerFicha(prenda)
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (prenda.activa) {
+                            OutlinedButton(onClick = { alcance.launch { closet.mandarALimpieza(prenda) } }) { Text("Mandar a Limpieza") }
+                        } else {
+                            OutlinedButton(onClick = { alcance.launch { closet.regresarAlCloset(prenda) } }) { Text("Regresar al clóset") }
+                        }
+                    }
+                    Spacer(Modifier.size(24.dp))
                 }
             } else {
                 BitacoraPrenda(prenda, closet, alAbrirOutfit)

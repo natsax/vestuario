@@ -39,13 +39,21 @@ data class Prenda(
     val posX: Float = 0f,
     val posY: Float = 0f,
     val escala: Float = 1f,
+    /** La alarma de prenda olvidada no avisa antes de esta fecha. */
+    val posponerAlarmaHasta: Long = 0,
 ) {
+    /** Sigue en el clóset (no está en Limpieza ni salió). */
+    val activa: Boolean get() = estado == ESTADO_EN_USO || estado == ESTADO_REPARACION
+
     val listaClimas: List<String> get() = climas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     val listaEtiquetas: List<String> get() = etiquetas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {
         const val ESTADO_EN_USO = "En uso"
         const val ESTADO_REPARACION = "En reparación"
+        const val ESTADO_LIMPIEZA = "En Limpieza"
+        /** Destinos al hacer la limpieza: la prenda sale del clóset y queda en el historial. */
+        val salidas = listOf("Donada", "Vendida", "Tirada")
     }
 }
 

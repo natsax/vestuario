@@ -26,6 +26,9 @@ interface BitacoraDao {
     @Query("SELECT * FROM usos")
     suspend fun todosLosUsos(): List<Uso>
 
+    @Query("SELECT * FROM usos ORDER BY fecha")
+    fun usos(): Flow<List<Uso>>
+
     @Query("SELECT * FROM outfits ORDER BY fecha DESC")
     fun outfits(): Flow<List<Outfit>>
 
