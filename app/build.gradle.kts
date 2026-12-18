@@ -44,7 +44,8 @@ android {
         compose = true
     }
     sourceSets {
-        getByName("test").assets.srcDir("$projectDir/schemas")
+        // Las pruebas de migración leen los esquemas desde los assets (solo en la versión de prueba)
+        getByName("debug").assets.srcDir("$projectDir/schemas")
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
