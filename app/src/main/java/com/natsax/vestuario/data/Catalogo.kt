@@ -65,12 +65,24 @@ object Opciones {
         Tipo("Sandalias", "SAN", "Pies"),
         Tipo("Tacones", "TAC", "Pies"),
         Tipo("Flats", "FLA", "Pies"),
-        // Accesorios (las bolsas llegan en la versión para Google Play)
+        // Accesorios y complementos
+        Tipo("Bolsa", "BOL", "Accesorio"),
         Tipo("Cinturón", "CIN", "Accesorio"),
         Tipo("Bufanda", "BUF", "Accesorio"),
+        Tipo("Pañuelo", "PNU", "Accesorio"),
         Tipo("Sombrero o gorra", "SOM", "Accesorio"),
-        Tipo("Joyería", "JOY", "Accesorio"),
+        Tipo("Guantes", "GUA", "Accesorio"),
+        Tipo("Medias o mallas", "MED", "Accesorio"),
+        Tipo("Calcetines", "CAL", "Accesorio"),
         Tipo("Lentes", "LEN", "Accesorio"),
+        // Joyería
+        Tipo("Aretes", "ARE", "Accesorio"),
+        Tipo("Collar", "COL", "Accesorio"),
+        Tipo("Pulsera", "PUL", "Accesorio"),
+        Tipo("Anillo", "ANI", "Accesorio"),
+        Tipo("Reloj", "REL", "Accesorio"),
+        Tipo("Broche", "BRO", "Accesorio"),
+        Tipo("Joyería", "JOY", "Accesorio"),
         Tipo("Accesorio", "ACC", "Accesorio"),
     )
 

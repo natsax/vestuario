@@ -16,7 +16,9 @@ class Closet(
 
     /** Tipos de fábrica más los que agregó la usuaria. */
     val tipos: Flow<List<Tipo>> = catalogo.tipos().map { propios ->
-        Opciones.tipos + propios.map { Tipo(it.nombre, it.prefijo, it.capa, propio = true) }
+        val deFabrica = Opciones.tipos.map { it.nombre.lowercase() }.toSet()
+        Opciones.tipos + propios.filter { it.nombre.lowercase() !in deFabrica }
+            .map { Tipo(it.nombre, it.prefijo, it.capa, propio = true) }
     }
 
     /** Colores de fábrica más los que agregó la usuaria. */

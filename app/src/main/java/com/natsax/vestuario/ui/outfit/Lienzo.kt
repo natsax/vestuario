@@ -105,6 +105,11 @@ private fun acomodar(prendas: List<Prenda>): List<Lugar> {
         Rect(0.08f, 0.93f, 0.26f, 0.99f),
     ).filter { hueco -> usadosArriba.none { hueco.seEncima(it) } }.toMutableList()
 
+    // La bolsa va a la izquierda, a media altura, como en la foto de referencia
+    val lugarBolsa = Rect(0.03f, 0.46f, 0.29f, 0.72f)
+    if (ordenadas.any { it.tipo == "Bolsa" }) huecosAccesorios.removeAll { it.seEncima(lugarBolsa) || lugarBolsa.seEncima(it) }
+    var bolsas = 0
+
     var indiceArriba = 0
     return ordenadas.map { p ->
         when (p.capa) {
@@ -112,7 +117,7 @@ private fun acomodar(prendas: List<Prenda>): List<Lugar> {
             "Cuerpo completo" -> Lugar(p, Rect(0.26f, 0.05f, 0.74f, 0.93f), Alinear.ARRIBA)
             "Abajo" -> Lugar(p, Rect(0.30f, 0.33f, 0.70f, 0.97f), Alinear.ARRIBA)
             "Pies" -> Lugar(p, Rect(0.68f, 0.71f, 0.97f, 0.93f), Alinear.CENTRO)
-            else -> Lugar(p, huecosAccesorios.removeFirstOrNull() ?: Rect(0.78f, 0.02f, 0.95f, 0.14f), Alinear.CENTRO)
+            else -> if (p.tipo == "Bolsa" && bolsas++ == 0) Lugar(p, lugarBolsa, Alinear.CENTRO) else Lugar(p, huecosAccesorios.removeFirstOrNull() ?: Rect(0.78f, 0.02f, 0.95f, 0.14f), Alinear.CENTRO)
         }
     }
 }

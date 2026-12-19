@@ -8,6 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,32 +67,7 @@ fun FichaFormulario(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Tipo", style = MaterialTheme.typography.labelLarge)
-            if (!tipoEditable) {
-                Text(
-                    "El tipo no se cambia porque de él sale la clave.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-            Opciones.capas.forEach { capa ->
-                val deCapa = tipos.filter { it.capa == capa }
-                if (deCapa.isNotEmpty()) {
-                    Text(capa, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        deCapa.forEach { tipo ->
-                            FilterChip(
-                                selected = datos.tipo?.nombre == tipo.nombre,
-                                onClick = { if (tipoEditable) onCambio(datos.copy(tipo = tipo)) },
-                                enabled = tipoEditable || datos.tipo?.nombre == tipo.nombre,
-                                label = { Text(tipo.nombre) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        SelectorTipo(datos.tipo, tipos, tipoEditable) { onCambio(datos.copy(tipo = it)) }
 
         Seccion("Color") {
             colores.forEach { c ->
@@ -165,5 +147,65 @@ private fun Seccion(titulo: String, chips: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(titulo, style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+    }
+}
+
+/** Nombre de cada grupo en el menú de tipos. */
+private val gruposCapas = mapOf(
+    "Arriba" to "Arriba",
+    "Abajo" to "Abajo",
+    "Cuerpo completo" to "Cuerpo completo",
+    "Encima" to "Abrigos y chamarras",
+    "Pies" to "Calzado",
+    "Accesorio" to "Accesorios, joyería y bolsas",
+)
+
+/** Menú desplegable con los tipos agrupados. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorTipo(elegido: Tipo?, tipos: List<Tipo>, editable: Boolean, alElegir: (Tipo) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ExposedDropdownMenuBox(expanded = abierto && editable, onExpandedChange = { if (editable) abierto = it }) {
+            OutlinedTextField(
+                value = elegido?.nombre ?: "",
+                onValueChange = {},
+                readOnly = true,
+                enabled = editable,
+                label = { Text("Tipo") },
+                placeholder = { Text("Elige el tipo de prenda") },
+                trailingIcon = { if (editable) ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
+                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(expanded = abierto && editable, onDismissRequest = { abierto = false }) {
+                Opciones.capas.forEach { capa ->
+                    val deCapa = tipos.filter { it.capa == capa }
+                    if (deCapa.isNotEmpty()) {
+                        Text(
+                            gruposCapas[capa] ?: capa,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                        )
+                        deCapa.forEach { t ->
+                            DropdownMenuItem(
+                                text = { Text(t.nombre) },
+                                trailingIcon = if (t.nombre == elegido?.nombre) {
+                                    { Icon(Icons.Default.Check, contentDescription = null) }
+                                } else null,
+                                onClick = { alElegir(t); abierto = false },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (!editable) {
+            Text(
+                "El tipo no se cambia porque de él sale la clave.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
     }
 }
