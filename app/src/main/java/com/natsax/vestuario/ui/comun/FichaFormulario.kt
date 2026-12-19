@@ -14,6 +14,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -150,62 +151,87 @@ private fun Seccion(titulo: String, chips: @Composable () -> Unit) {
     }
 }
 
-/** Nombre de cada grupo en el menú de tipos. */
-private val gruposCapas = mapOf(
-    "Arriba" to "Arriba",
-    "Abajo" to "Abajo",
-    "Cuerpo completo" to "Cuerpo completo",
-    "Encima" to "Abrigos y chamarras",
-    "Pies" to "Calzado",
-    "Accesorio" to "Accesorios, joyería y bolsas",
+/** Los cuatro menús de tipo: cada uno junta varias capas y se divide en subgrupos. */
+private class Menu(val titulo: String, val capas: List<String>)
+
+private val menus = listOf(
+    Menu("Tops", listOf("Arriba", "Encima", "Cuerpo completo")),
+    Menu("Bottoms", listOf("Abajo")),
+    Menu("Zapatos", listOf("Pies")),
+    Menu("Accesorios", listOf("Accesorio")),
 )
 
-/** Menú desplegable con los tipos agrupados. */
-@OptIn(ExperimentalMaterial3Api::class)
+private val subtitulosCapa = mapOf(
+    "Arriba" to "Blusas, playeras y suéteres",
+    "Encima" to "Abrigos y chamarras",
+    "Cuerpo completo" to "Vestidos y enterizos",
+)
+
+/** Tipo de prenda en cuatro menús desplegables: Tops, Bottoms, Zapatos y Accesorios. */
 @Composable
 private fun SelectorTipo(elegido: Tipo?, tipos: List<Tipo>, editable: Boolean, alElegir: (Tipo) -> Unit) {
-    var abierto by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ExposedDropdownMenuBox(expanded = abierto && editable, onExpandedChange = { if (editable) abierto = it }) {
-            OutlinedTextField(
-                value = elegido?.nombre ?: "",
-                onValueChange = {},
-                readOnly = true,
-                enabled = editable,
-                label = { Text("Tipo") },
-                placeholder = { Text("Elige el tipo de prenda") },
-                trailingIcon = { if (editable) ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
-                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
-            )
-            ExposedDropdownMenu(expanded = abierto && editable, onDismissRequest = { abierto = false }) {
-                Opciones.capas.forEach { capa ->
-                    val deCapa = tipos.filter { it.capa == capa }
-                    if (deCapa.isNotEmpty()) {
-                        Text(
-                            gruposCapas[capa] ?: capa,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-                        )
-                        deCapa.forEach { t ->
-                            DropdownMenuItem(
-                                text = { Text(t.nombre) },
-                                trailingIcon = if (t.nombre == elegido?.nombre) {
-                                    { Icon(Icons.Default.Check, contentDescription = null) }
-                                } else null,
-                                onClick = { alElegir(t); abierto = false },
-                            )
-                        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tipo", style = MaterialTheme.typography.labelLarge)
+        if (editable) {
+            menus.chunked(2).forEach { fila ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fila.forEach { m ->
+                        MenuTipo(m, elegido, tipos.filter { it.capa in m.capas }, alElegir, Modifier.weight(1f))
                     }
                 }
             }
-        }
-        if (!editable) {
+        } else {
+            Text(elegido?.nombre ?: "", style = MaterialTheme.typography.titleMedium)
             Text(
                 "El tipo no se cambia porque de él sale la clave.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MenuTipo(menu: Menu, elegido: Tipo?, tipos: List<Tipo>, alElegir: (Tipo) -> Unit, modifier: Modifier) {
+    var abierto by remember { mutableStateOf(false) }
+    val deEste = elegido?.takeIf { e -> tipos.any { it.nombre == e.nombre } }
+    ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }, modifier = modifier) {
+        OutlinedTextField(
+            value = deEste?.nombre ?: "",
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(menu.titulo) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            // Subgrupos: por capa en Tops, por subgrupo en Accesorios
+            val grupos: List<Pair<String, List<Tipo>>> = if (menu.capas.size > 1) {
+                menu.capas.map { c -> (subtitulosCapa[c] ?: c) to tipos.filter { it.capa == c } }
+            } else {
+                tipos.groupBy { it.subgrupo.ifEmpty { if (it.propio) "Agregados por ti" else "" } }.toList()
+            }
+            grupos.filter { it.second.isNotEmpty() }.forEach { (titulo, lista) ->
+                if (titulo.isNotEmpty() && grupos.size > 1) {
+                    Text(
+                        titulo,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                }
+                lista.forEach { t ->
+                    DropdownMenuItem(
+                        text = { Text(t.nombre) },
+                        trailingIcon = if (t.nombre == elegido?.nombre) {
+                            { Icon(Icons.Default.Check, contentDescription = null) }
+                        } else null,
+                        onClick = { alElegir(t); abierto = false },
+                    )
+                }
+            }
         }
     }
 }

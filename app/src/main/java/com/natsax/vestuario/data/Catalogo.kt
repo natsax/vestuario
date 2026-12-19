@@ -4,7 +4,14 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /** Un tipo de prenda: los de fábrica y los que agrega la usuaria en Ajustes. */
-data class Tipo(val nombre: String, val prefijo: String, val capa: String, val propio: Boolean = false)
+data class Tipo(
+    val nombre: String,
+    val prefijo: String,
+    val capa: String,
+    val propio: Boolean = false,
+    /** Subgrupo dentro del menú, por ejemplo Bolsas o Joyería. */
+    val subgrupo: String = "",
+)
 
 /** Un color: los de fábrica y los que agrega la usuaria. argb 0 = estampado. */
 data class ColorPrenda(val nombre: String, val argb: Long, val propio: Boolean = false)
@@ -65,25 +72,31 @@ object Opciones {
         Tipo("Sandalias", "SAN", "Pies"),
         Tipo("Tacones", "TAC", "Pies"),
         Tipo("Flats", "FLA", "Pies"),
-        // Accesorios y complementos
-        Tipo("Bolsa", "BOL", "Accesorio"),
-        Tipo("Cinturón", "CIN", "Accesorio"),
-        Tipo("Bufanda", "BUF", "Accesorio"),
-        Tipo("Pañuelo", "PNU", "Accesorio"),
-        Tipo("Sombrero o gorra", "SOM", "Accesorio"),
-        Tipo("Guantes", "GUA", "Accesorio"),
-        Tipo("Medias o mallas", "MED", "Accesorio"),
-        Tipo("Calcetines", "CAL", "Accesorio"),
-        Tipo("Lentes", "LEN", "Accesorio"),
+        // Bolsas
+        Tipo("Bolsa", "BOL", "Accesorio", subgrupo = "Bolsas"),
+        Tipo("Mochila", "MOC", "Accesorio", subgrupo = "Bolsas"),
+        Tipo("Cangurera", "CNG", "Accesorio", subgrupo = "Bolsas"),
+        Tipo("Clutch o cartera de mano", "CLU", "Accesorio", subgrupo = "Bolsas"),
+        Tipo("Tote o bolsa de playa", "TOT", "Accesorio", subgrupo = "Bolsas"),
+        Tipo("Monedero o cartera", "MON", "Accesorio", subgrupo = "Bolsas"),
         // Joyería
-        Tipo("Aretes", "ARE", "Accesorio"),
-        Tipo("Collar", "COL", "Accesorio"),
-        Tipo("Pulsera", "PUL", "Accesorio"),
-        Tipo("Anillo", "ANI", "Accesorio"),
-        Tipo("Reloj", "REL", "Accesorio"),
-        Tipo("Broche", "BRO", "Accesorio"),
-        Tipo("Joyería", "JOY", "Accesorio"),
-        Tipo("Accesorio", "ACC", "Accesorio"),
+        Tipo("Aretes", "ARE", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Collar", "COL", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Pulsera", "PUL", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Anillo", "ANI", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Reloj", "REL", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Broche", "BRO", "Accesorio", subgrupo = "Joyería"),
+        Tipo("Joyería", "JOY", "Accesorio", subgrupo = "Joyería"),
+        // Complementos
+        Tipo("Cinturón", "CIN", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Bufanda", "BUF", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Pañuelo", "PNU", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Sombrero o gorra", "SOM", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Guantes", "GUA", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Medias o mallas", "MED", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Calcetines", "CAL", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Lentes", "LEN", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Accesorio", "ACC", "Accesorio", subgrupo = "Complementos"),
     )
 
     val colores: List<ColorPrenda> = listOf(
