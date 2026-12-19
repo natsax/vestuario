@@ -110,6 +110,9 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.procesar(lado, uri)
     }
+    val archivos = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.procesar(lado, uri)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -118,17 +121,39 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
     ) {
         when (val estado = vm.estado(lado)) {
             FotoEstado.Vacia -> {
-                FondoCuadritos(
-                    Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.Checkroom, contentDescription = null,
-                            Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("Toma la foto del ${lado.titulo} de la prenda", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Foto del ${lado.titulo} de la prenda",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                // Las dos formas de subir la foto, arriba para que siempre se vean
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = {
+                            val uri = nuevaUriCamara(context)
+                            uriPendiente = uri
+                            camara.launch(uri)
+                        },
+                        modifier = Modifier.weight(1f).height(72.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null)
+                            Text("Tomar foto")
+                        }
                     }
+                    Button(
+                        onClick = {
+                            galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.weight(1f).height(72.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                            Text("Foto del teléfono")
+                        }
+                    }
+                }
+                TextButton(onClick = { archivos.launch(arrayOf("image/*")) }) {
+                    Text("¿No está ahí? Buscar en archivos o Drive")
                 }
                 Text(
                     "Consejo: extiende la prenda en el piso o cuélgala, sobre un fondo liso que contraste " +
@@ -136,32 +161,18 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.secondary,
                 )
-                Button(
-                    onClick = {
-                        val uri = nuevaUriCamara(context)
-                        uriPendiente = uri
-                        camara.launch(uri)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                FondoCuadritos(
+                    Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)),
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                    Text("Tomar foto")
-                }
-                OutlinedButton(
-                    onClick = {
-                        galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                    Text("Elegir de la galería")
+                    Icon(
+                        Icons.Default.Checkroom, contentDescription = null,
+                        Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
 
             FotoEstado.Procesando -> {
-                FondoCuadritos(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp))) {
+                FondoCuadritos(Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(16.dp))) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(12.dp))
@@ -171,7 +182,7 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
             }
 
             is FotoEstado.Lista -> {
-                FondoCuadritos(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp))) {
+                FondoCuadritos(Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(16.dp))) {
                     Image(
                         estado.imagen.asImageBitmap(),
                         contentDescription = "Prenda, ${lado.titulo}",
@@ -194,7 +205,7 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
             }
 
             is FotoEstado.Fallo -> {
-                FondoCuadritos(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp))) {
+                FondoCuadritos(Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(16.dp))) {
                     estado.original?.let {
                         Image(
                             it.asImageBitmap(), contentDescription = null,
