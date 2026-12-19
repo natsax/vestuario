@@ -41,15 +41,19 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     fun agregar(prenda: Prenda, todas: List<Prenda>) {
         val porId = todas.associateBy { it.id }
         fun capaDe(id: Long) = porId[id]?.capa
+        if (prenda.id in puestas) return
         when (prenda.capa) {
             "Accesorio" -> {
-                if (prenda.id in puestas) return
                 if (puestas.count { capaDe(it) == "Accesorio" } >= 4) {
                     puestas.remove(puestas.first { capaDe(it) == "Accesorio" })
                 }
             }
-            "Cuerpo completo" -> puestas.removeAll { capaDe(it) in setOf("Arriba", "Abajo", "Cuerpo completo") }
-            "Arriba", "Abajo" -> puestas.removeAll { capaDe(it) == prenda.capa || capaDe(it) == "Cuerpo completo" }
+            // Capas de arriba: se suman (blusa sobre blusa, suéter y chamarra), hasta 4
+            "Arriba", "Encima" -> {
+                val superiores = puestas.filter { capaDe(it) == "Arriba" || capaDe(it) == "Encima" }
+                if (superiores.size >= 4) puestas.remove(superiores.first())
+            }
+            "Cuerpo completo", "Abajo" -> puestas.removeAll { capaDe(it) == "Abajo" || capaDe(it) == "Cuerpo completo" }
             else -> puestas.removeAll { capaDe(it) == prenda.capa }
         }
         puestas.add(prenda.id)

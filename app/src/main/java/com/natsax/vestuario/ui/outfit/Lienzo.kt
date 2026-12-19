@@ -67,21 +67,48 @@ private class Lugar(val prenda: Prenda, val caja: Rect, val alinear: Alinear)
 
 private val ordenCapas = listOf("Encima", "Arriba", "Cuerpo completo", "Abajo", "Pies", "Accesorio")
 
-/** Acomoda cada prenda en su lugar del flat lay (fracciones del lienzo). */
+private fun Rect.seEncima(otro: Rect): Boolean {
+    val ancho = minOf(right, otro.right) - maxOf(left, otro.left)
+    val alto = minOf(bottom, otro.bottom) - maxOf(top, otro.top)
+    return ancho > 0 && alto > 0 && ancho * alto > 0.3f * width * height
+}
+
+/**
+ * Acomoda cada prenda en su lugar del flat lay (fracciones del lienzo).
+ * Varias prendas de arriba (blusas, suéteres, chamarras) se reparten una al lado
+ * de la otra en lugar de encimarse.
+ */
 private fun acomodar(prendas: List<Prenda>): List<Lugar> {
-    val capas = prendas.map { it.capa }.toSet()
-    val hayEncima = "Encima" in capas
-    val hayArriba = "Arriba" in capas
-    val huecosAccesorios = mutableListOf(
-        Rect(0.46f, 0.02f, 0.58f, 0.12f),
+    val ordenadas = prendas.sortedBy { ordenCapas.indexOf(it.capa).let { i -> if (i < 0) 99 else i } }
+    val hayVestido = ordenadas.any { it.capa == "Cuerpo completo" }
+    val superiores = ordenadas.filter { it.capa == "Encima" || it.capa == "Arriba" }
+    val lugaresArriba: List<Rect> = if (hayVestido) {
+        listOf(
+            Rect(0.02f, 0.02f, 0.27f, 0.36f), Rect(0.73f, 0.02f, 0.98f, 0.36f),
+            Rect(0.02f, 0.38f, 0.27f, 0.64f), Rect(0.73f, 0.38f, 0.98f, 0.64f),
+        )
+    } else when (superiores.size) {
+        0, 1 -> listOf(Rect(0.22f, 0.02f, 0.78f, 0.42f))
+        2 -> listOf(Rect(0.03f, 0.02f, 0.50f, 0.42f), Rect(0.53f, 0.05f, 0.96f, 0.41f))
+        else -> listOf(
+            Rect(0.02f, 0.02f, 0.40f, 0.32f), Rect(0.60f, 0.02f, 0.98f, 0.32f),
+            Rect(0.71f, 0.34f, 0.98f, 0.60f), Rect(0.02f, 0.34f, 0.29f, 0.60f),
+        )
+    }
+    val usadosArriba = lugaresArriba.take(superiores.size)
+    val huecosAccesorios = listOf(
+        Rect(0.44f, 0.02f, 0.56f, 0.12f),
         Rect(0.76f, 0.46f, 0.92f, 0.62f),
         Rect(0.05f, 0.48f, 0.26f, 0.66f),
         Rect(0.05f, 0.72f, 0.28f, 0.92f),
-    )
-    return prendas.sortedBy { ordenCapas.indexOf(it.capa).let { i -> if (i < 0) 99 else i } }.map { p ->
+        Rect(0.40f, 0.02f, 0.52f, 0.10f),
+        Rect(0.08f, 0.93f, 0.26f, 0.99f),
+    ).filter { hueco -> usadosArriba.none { hueco.seEncima(it) } }.toMutableList()
+
+    var indiceArriba = 0
+    return ordenadas.map { p ->
         when (p.capa) {
-            "Encima" -> Lugar(p, if (hayArriba) Rect(0.03f, 0.02f, 0.50f, 0.42f) else Rect(0.22f, 0.02f, 0.78f, 0.42f), Alinear.ARRIBA)
-            "Arriba" -> Lugar(p, if (hayEncima) Rect(0.53f, 0.05f, 0.96f, 0.41f) else Rect(0.24f, 0.03f, 0.76f, 0.40f), Alinear.ARRIBA)
+            "Encima", "Arriba" -> Lugar(p, lugaresArriba.getOrElse(indiceArriba++) { lugaresArriba.last() }, Alinear.ARRIBA)
             "Cuerpo completo" -> Lugar(p, Rect(0.26f, 0.05f, 0.74f, 0.93f), Alinear.ARRIBA)
             "Abajo" -> Lugar(p, Rect(0.30f, 0.33f, 0.70f, 0.97f), Alinear.ARRIBA)
             "Pies" -> Lugar(p, Rect(0.68f, 0.71f, 0.97f, 0.93f), Alinear.CENTRO)
