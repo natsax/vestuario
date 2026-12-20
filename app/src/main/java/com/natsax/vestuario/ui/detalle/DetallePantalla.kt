@@ -19,6 +19,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.LocalLaundryService
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +71,13 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit, alAbrirOutfit: (com.natsax.vestuario.data.Outfit) -> Unit) {
+fun DetallePantalla(
+    prenda: Prenda?,
+    closet: Closet,
+    alVolver: () -> Unit,
+    alAbrirOutfit: (com.natsax.vestuario.data.Outfit) -> Unit,
+    alSugerir: (Long) -> Unit,
+) {
     var verEspalda by rememberSaveable { mutableStateOf(false) }
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     var editando by rememberSaveable { mutableStateOf(false) }
@@ -128,6 +139,17 @@ fun DetallePantalla(prenda: Prenda?, closet: Closet, alVolver: () -> Unit, alAbr
                         editando = false
                     }
                 } else {
+                    if (prenda.activa) {
+                        Button(
+                            onClick = { alSugerir(prenda.id) },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sugerir outfits con esta prenda")
+                        }
+                        Cuidados(prenda, closet)
+                    }
                     VerFicha(prenda)
                     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (prenda.activa) {
@@ -248,5 +270,58 @@ private fun EditarFicha(prenda: Prenda, closet: Closet, alTerminar: (Prenda?) ->
                 modifier = Modifier.weight(1f),
             ) { Text("Guardar") }
         }
+    }
+}
+
+/** Reparación y tintorería, a la vista en la ficha. */
+@Composable
+private fun Cuidados(prenda: Prenda, closet: Closet) {
+    val alcance = rememberCoroutineScope()
+    var pedirNota by remember { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Cuidados", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = prenda.necesitaReparacion,
+                onClick = {
+                    if (prenda.necesitaReparacion) alcance.launch { closet.cambiarReparacion(prenda, false, "") } else pedirNota = true
+                },
+                label = { Text("Necesita reparación") },
+                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, Modifier.size(18.dp)) },
+            )
+            FilterChip(
+                selected = prenda.enTintoreria,
+                onClick = {
+                    alcance.launch { if (prenda.enTintoreria) closet.regresarAlCloset(prenda) else closet.mandarATintoreria(prenda) }
+                },
+                label = { Text("En tintorería") },
+                leadingIcon = { Icon(Icons.Default.LocalLaundryService, contentDescription = null, Modifier.size(18.dp)) },
+            )
+        }
+        if (prenda.necesitaReparacion && prenda.reparacionNota.isNotBlank()) {
+            Text("Qué arreglar: ${prenda.reparacionNota}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        if (prenda.necesitaReparacion || prenda.enTintoreria) {
+            Text(
+                "No aparece en el sorteo ni en las sugerencias hasta que regrese. La ves en Listas › Arreglos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+    }
+    if (pedirNota) {
+        var nota by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { pedirNota = false },
+            title = { Text("¿Qué hay que arreglar?") },
+            text = { OutlinedTextField(nota, { nota = it }, label = { Text("Ej. botón suelto, bastilla (opcional)") }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    alcance.launch { closet.cambiarReparacion(prenda, true, nota) }
+                    pedirNota = false
+                }) { Text("Listo") }
+            },
+            dismissButton = { TextButton(onClick = { pedirNota = false }) { Text("Cancelar") } },
+        )
     }
 }

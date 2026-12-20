@@ -243,7 +243,7 @@ private fun ElegirPrenda(prendas: List<Prenda>, alElegir: (Prenda) -> Unit) {
                         )
                     }
                     Text(
-                        p.clave + if (p.necesitaReparacion) " · reparar" else "",
+                        p.clave + (if (p.necesitaReparacion) " · reparar" else "") + (if (p.enTintoreria) " · tintorería" else ""),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(6.dp),
                     )

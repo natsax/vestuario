@@ -82,6 +82,7 @@ fun ListasPantalla(
             TabRow(selectedTabIndex = pestana) {
                 Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Compras") })
                 Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Limpieza") })
+                Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Arreglos") })
             }
             if (pestana == 0) {
                 Compras(
@@ -92,8 +93,10 @@ fun ListasPantalla(
                     },
                     alBorrar = { c -> alcance.launch { closet.borrarCompra(c.id) } },
                 )
-            } else {
+            } else if (pestana == 1) {
                 Limpieza(todas, closet, alAbrirPrenda)
+            } else {
+                Arreglos(todas, closet, alAbrirPrenda)
             }
         }
     }
@@ -212,6 +215,51 @@ private fun Limpieza(todas: List<Prenda>, closet: Closet, alAbrirPrenda: (Long) 
                             Text(p.estado, color = MaterialTheme.colorScheme.secondary)
                         }
                         TextButton(onClick = { alcance.launch { closet.regresarAlCloset(p) } }) { Text("Regresar") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Prendas que necesitan reparación o están en la tintorería. */
+@Composable
+private fun Arreglos(todas: List<Prenda>, closet: Closet, alAbrirPrenda: (Long) -> Unit) {
+    val alcance = rememberCoroutineScope()
+    val pendientes = todas.filter { it.activa && (it.necesitaReparacion || it.enTintoreria) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Text(
+                if (pendientes.isEmpty()) "Nada pendiente. Marca una prenda desde su ficha con “Necesita reparación” o “En tintorería”."
+                else "Prendas por arreglar o en la tintorería. No salen en el sorteo ni en las sugerencias hasta que regresen.",
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+        items(pendientes, key = { it.id }) { p ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { alAbrirPrenda(p.id) }) {
+                        Miniatura(p)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(p.clave, style = MaterialTheme.typography.titleSmall)
+                            Text("${p.tipo} · ${p.color}", color = MaterialTheme.colorScheme.secondary)
+                            if (p.necesitaReparacion) {
+                                Text(
+                                    "Reparar" + if (p.reparacionNota.isNotBlank()) ": ${p.reparacionNota}" else "",
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            if (p.enTintoreria) Text("En tintorería", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (p.necesitaReparacion) {
+                            OutlinedButton(onClick = { alcance.launch { closet.cambiarReparacion(p, false, "") } }) { Text("Ya está reparada") }
+                        }
+                        if (p.enTintoreria) {
+                            OutlinedButton(onClick = { alcance.launch { closet.regresarAlCloset(p) } }) { Text("Ya regresó") }
+                        }
                     }
                 }
             }

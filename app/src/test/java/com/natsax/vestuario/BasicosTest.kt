@@ -40,6 +40,24 @@ class BasicosTest {
     @Test
     fun dibujarTodos() {
         val dir = File("build/basicos").apply { mkdirs() }
+        // Hoja con todos en miniatura, para revisarlos de un vistazo
+        val cols = 6
+        val w = 240
+        val h = 300
+        val filas = (Basicos.todos.size + cols - 1) / cols
+        val hoja = ImageBitmap(w * cols, h * filas)
+        val lienzoHoja = Canvas(hoja)
+        Basicos.todos.forEachIndexed { i, b ->
+            lienzoHoja.save()
+            lienzoHoja.translate(((i % cols) * w).toFloat(), ((i / cols) * h).toFloat())
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, lienzoHoja, Size(w.toFloat(), h.toFloat())) {
+                dibujarBasico(b, Opciones.colores)
+            }
+            lienzoHoja.restore()
+        }
+        File(dir, "hoja.png").outputStream().use {
+            hoja.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
         Basicos.todos.forEach { b ->
             val img = ImageBitmap(480, 600)
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(img), Size(480f, 600f)) {

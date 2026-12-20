@@ -121,6 +121,8 @@ class Closet(
 
     suspend fun mandarALimpieza(prenda: Prenda) = dao.actualizar(prenda.copy(estado = Prenda.ESTADO_LIMPIEZA))
 
+    suspend fun mandarATintoreria(prenda: Prenda) = dao.actualizar(prenda.copy(estado = Prenda.ESTADO_TINTORERIA))
+
     suspend fun regresarAlCloset(prenda: Prenda) = dao.actualizar(
         prenda.copy(estado = if (prenda.necesitaReparacion) Prenda.ESTADO_REPARACION else Prenda.ESTADO_EN_USO),
     )
@@ -184,6 +186,7 @@ class Closet(
                 necesitaReparacion = necesita,
                 reparacionNota = if (necesita) nota.trim() else "",
                 estado = when {
+                    necesita && prenda.enTintoreria -> prenda.estado
                     necesita -> Prenda.ESTADO_REPARACION
                     prenda.estado == Prenda.ESTADO_REPARACION -> Prenda.ESTADO_EN_USO
                     else -> prenda.estado

@@ -27,7 +27,7 @@ object Ahorro {
         semilla: Int,
     ): Propuesta {
         val r = Random(semilla)
-        val base = todas.filter { it.activa && !it.necesitaReparacion }
+        val base = todas.filter { it.disponible }
             .filter { clima == null || it.listaClimas.isEmpty() || clima in it.listaClimas }
         // La palabra clave aplica a la ropa; zapatos y abrigos pueden no tenerla
         fun conPalabra(l: List<Prenda>) =

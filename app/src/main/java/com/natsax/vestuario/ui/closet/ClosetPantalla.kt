@@ -159,6 +159,7 @@ private fun TarjetaPrenda(prenda: Prenda, alTocar: () -> Unit) {
             MuestraColor(prenda.color)
             Text(prenda.clave, style = MaterialTheme.typography.labelLarge)
             if (prenda.necesitaReparacion) Text("· reparar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            if (prenda.enTintoreria) Text("· tintorería", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
     }
 }

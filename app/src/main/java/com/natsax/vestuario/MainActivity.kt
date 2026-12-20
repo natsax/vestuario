@@ -55,6 +55,7 @@ import com.natsax.vestuario.ui.agregar.AgregarPantalla
 import com.natsax.vestuario.ui.biblioteca.BibliotecaPantalla
 import com.natsax.vestuario.ui.biblioteca.BasicoPantalla
 import com.natsax.vestuario.data.Basicos
+import com.natsax.vestuario.ui.detalle.SugerenciasPantalla
 import com.natsax.vestuario.ui.outfit.OutfitPantalla
 import com.natsax.vestuario.ui.outfit.OutfitViewModel
 import com.natsax.vestuario.data.Outfit
@@ -234,6 +235,24 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                         )
                     }
                 }
+                composable(
+                    "sugerir/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { e ->
+                    val id = e.arguments?.getLong("id") ?: 0L
+                    val p = todas.firstOrNull { it.id == id }
+                    if (p != null) {
+                        SugerenciasPantalla(
+                            prenda = p, todas = todas,
+                            alArmar = { combo ->
+                                outfitVm.cargarPrendas(combo, todas)
+                                irA(Pestana.OUTFIT.ruta)
+                            },
+                            alAbrirBasico = { bid -> nav.navigate("basico/$bid") },
+                            alVolver = { nav.popBackStack() },
+                        )
+                    }
+                }
                 composable("ahorro") {
                     AhorroPantalla(todas, app.closet, alVolver = { nav.popBackStack() })
                 }
@@ -253,7 +272,10 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                     val id = e.arguments?.getLong("id") ?: 0L
                     val flujo = remember(id) { app.closet.prenda(id) }
                     val prenda by flujo.collectAsStateWithLifecycle(null)
-                    DetallePantalla(prenda, app.closet, alVolver = { nav.popBackStack() }, alAbrirOutfit = { abrirOutfit(it) })
+                    DetallePantalla(
+                        prenda, app.closet, alVolver = { nav.popBackStack() }, alAbrirOutfit = { abrirOutfit(it) },
+                        alSugerir = { pid -> nav.navigate("sugerir/$pid") },
+                    )
                 }
             }
         }

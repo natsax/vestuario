@@ -1,0 +1,68 @@
+package com.natsax.vestuario.data
+
+import kotlin.random.Random
+
+/** Propone outfits completos alrededor de una prenda. */
+object Sugerencias {
+
+    private val neutros = setOf(
+        "Blanco", "Marfil", "Crema", "Beige", "Arena", "Caqui", "Camel", "Café", "Chocolate",
+        "Gris claro", "Gris", "Gris oscuro", "Negro", "Azul marino", "Mezclilla",
+    )
+
+    private fun puntos(combo: List<Prenda>, base: Prenda): Double {
+        // Colores: los neutros van con todo; más de dos colores fuertes se ven revueltos
+        val fuertes = combo.map { it.color }.filter { it !in neutros }.distinct()
+        var p = -2.0 * (fuertes.size - 2).coerceAtLeast(0) - 0.6 * (fuertes.size - 1).coerceAtLeast(0)
+        if (fuertes.count { it == "Estampado" || it == "Multicolor" } > 0 && fuertes.size > 1) p -= 1.5
+        // Clima: que todas sirvan para el mismo clima que la prenda base
+        val climasBase = base.listaClimas.toSet()
+        combo.filter { it.id != base.id }.forEach { o ->
+            val c = o.listaClimas.toSet()
+            p += when {
+                climasBase.isEmpty() || c.isEmpty() -> 0.4
+                (c intersect climasBase).isNotEmpty() -> 1.0
+                else -> -1.0
+            }
+        }
+        // Las mejor calificadas y las más cómodas, primero
+        p += combo.map { it.calificacion + it.comodidad * 0.5 }.average() * 0.25
+        return p
+    }
+
+    fun sugerir(base: Prenda, todas: List<Prenda>, cuantas: Int = 4, azar: Random = Random.Default): List<List<Prenda>> {
+        val pool = todas.filter { it.disponible && it.id != base.id }
+        fun una(capa: String) = pool.filter { it.capa == capa }.randomOrNull(azar)
+        val frio = "Frío" in base.listaClimas || "Lluvia" in base.listaClimas
+        val candidatos = (1..80).map {
+            val combo = mutableListOf(base)
+            when (base.capa) {
+                "Cuerpo completo" -> Unit
+                "Arriba" -> una("Abajo")?.let { combo += it }
+                "Abajo" -> una("Arriba")?.let { combo += it }
+                else -> {
+                    val vestido = una("Cuerpo completo")
+                    val arriba = una("Arriba")
+                    val abajo = una("Abajo")
+                    if (vestido != null && (arriba == null || abajo == null || azar.nextDouble() < 0.3)) combo += vestido
+                    else listOfNotNull(arriba, abajo).forEach { combo += it }
+                }
+            }
+            if (base.capa != "Pies") una("Pies")?.let { combo += it }
+            if (base.capa != "Encima" && azar.nextDouble() < if (frio) 0.8 else 0.35) una("Encima")?.let { combo += it }
+            if (base.capa != "Accesorio" && azar.nextDouble() < 0.45) una("Accesorio")?.let { combo += it }
+            combo to puntos(combo, base) + azar.nextDouble() * 0.8
+        }
+        val elegidos = mutableListOf<List<Prenda>>()
+        candidatos.sortedByDescending { it.second }.forEach { (combo, _) ->
+            val ids = combo.map { it.id }.toSet()
+            val repetido = elegidos.any { e ->
+                val otros = e.map { it.id }.toSet()
+                // Que cada sugerencia cambie al menos dos prendas
+                (ids - otros).size < 2.coerceAtMost(ids.size - 1)
+            }
+            if (!repetido && elegidos.size < cuantas && combo.size > 1) elegidos += combo
+        }
+        return elegidos
+    }
+}
