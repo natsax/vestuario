@@ -8,61 +8,78 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import com.natsax.vestuario.R
 
-/** Paleta pastel que eligió Laura: rosa, lila, celeste, verde, amarillo y durazno. */
-object Pastel {
-    val rosa = Color(0xFFFADADD)
-    val lila = Color(0xFFE9E4FF)
-    val celeste = Color(0xFFD6F0FF)
-    val verde = Color(0xFFE4F5E1)
-    val amarillo = Color(0xFFFFF5CC)
-    val durazno = Color(0xFFFFE2D6)
-    val papel = Color(0xFFFBF7F0)
-    val tinta = Color(0xFF4A3630)
+/** Paleta "poudre rosé" que eligió Laura. */
+object PoudreRose {
+    val vino = Color(0xFF7A3B4B)
+    val grisPerla = Color(0xFFBEBEBF)
+    val rosaEmpolvado = Color(0xFFE6B7C6)
+    val arena = Color(0xFFE7DDCF)
+    val malva = Color(0xFFC3A6B1)
+    val papel = Color(0xFFF8F4EF)
+    val tinta = Color(0xFF3A2A30)
 }
 
 private val Colores = lightColorScheme(
-    primary = Color(0xFFA8566A),
+    primary = PoudreRose.vino,
     onPrimary = Color.White,
-    primaryContainer = Pastel.rosa,
-    onPrimaryContainer = Pastel.tinta,
-    secondary = Color(0xFF6E5F96),
+    primaryContainer = PoudreRose.rosaEmpolvado,
+    onPrimaryContainer = Color(0xFF3D1E27),
+    secondary = Color(0xFF7D6470),
     onSecondary = Color.White,
-    secondaryContainer = Pastel.lila,
-    onSecondaryContainer = Pastel.tinta,
-    tertiary = Color(0xFF3F7396),
-    tertiaryContainer = Pastel.celeste,
-    onTertiaryContainer = Pastel.tinta,
-    background = Pastel.papel,
-    onBackground = Pastel.tinta,
-    surface = Pastel.papel,
-    onSurface = Pastel.tinta,
-    surfaceVariant = Pastel.durazno,
-    onSurfaceVariant = Color(0xFF6B524A),
+    secondaryContainer = PoudreRose.malva,
+    onSecondaryContainer = Color(0xFF2F1F26),
+    tertiary = Color(0xFF6E6E70),
+    onTertiary = Color.White,
+    tertiaryContainer = PoudreRose.grisPerla,
+    onTertiaryContainer = Color(0xFF2A2A2B),
+    background = PoudreRose.papel,
+    onBackground = PoudreRose.tinta,
+    surface = PoudreRose.papel,
+    onSurface = PoudreRose.tinta,
+    surfaceVariant = PoudreRose.arena,
+    onSurfaceVariant = Color(0xFF5E4E54),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFDF9F2),
-    surfaceContainer = Color(0xFFFFF0EA),
-    surfaceContainerHigh = Color(0xFFFFF8E0),
-    surfaceContainerHighest = Pastel.amarillo,
-    outline = Color(0xFFB8A59A),
-    outlineVariant = Color(0xFFE6D9CF),
+    surfaceContainerLow = Color(0xFFFAF6F2),
+    surfaceContainer = Color(0xFFF2EBE3),
+    surfaceContainerHigh = Color(0xFFF0E8DF),
+    surfaceContainerHighest = Color(0xFFEDE4D9),
+    outline = Color(0xFFA89399),
+    outlineVariant = Color(0xFFDCCFC6),
 )
 
-/** Letra a mano (Patrick Hand, licencia libre OFL). */
-val LetraAMano = FontFamily(Font(R.font.patrick_hand))
+/** Serif fina y elegante para títulos (Cormorant Garamond, OFL). */
+val LetraTitulos = FontFamily(
+    Font(R.font.cormorant_medium, FontWeight.Medium),
+    Font(R.font.cormorant_semibold, FontWeight.SemiBold),
+)
+
+/** Sans limpia para el texto (Montserrat, OFL). */
+val LetraTexto = FontFamily(
+    Font(R.font.montserrat_regular, FontWeight.Normal),
+    Font(R.font.montserrat_medium, FontWeight.Medium),
+)
 
 private val base = Typography()
 
-private fun TextStyle.aMano(extra: Float = 1.12f) =
-    copy(fontFamily = LetraAMano, fontSize = fontSize * extra, lineHeight = lineHeight * extra)
+private fun TextStyle.titulo(peso: FontWeight = FontWeight.Medium, extra: Float = 1.15f) =
+    copy(fontFamily = LetraTitulos, fontWeight = peso, fontSize = fontSize * extra, lineHeight = lineHeight * extra)
+
+private fun TextStyle.texto(peso: FontWeight = FontWeight.Normal) = copy(fontFamily = LetraTexto, fontWeight = peso)
 
 private val Letras = Typography(
-    displayLarge = base.displayLarge.aMano(), displayMedium = base.displayMedium.aMano(), displaySmall = base.displaySmall.aMano(),
-    headlineLarge = base.headlineLarge.aMano(), headlineMedium = base.headlineMedium.aMano(), headlineSmall = base.headlineSmall.aMano(),
-    titleLarge = base.titleLarge.aMano(1.18f), titleMedium = base.titleMedium.aMano(), titleSmall = base.titleSmall.aMano(),
-    bodyLarge = base.bodyLarge.aMano(), bodyMedium = base.bodyMedium.aMano(), bodySmall = base.bodySmall.aMano(),
-    labelLarge = base.labelLarge.aMano(), labelMedium = base.labelMedium.aMano(), labelSmall = base.labelSmall.aMano(1.15f),
+    displayLarge = base.displayLarge.titulo(), displayMedium = base.displayMedium.titulo(), displaySmall = base.displaySmall.titulo(),
+    headlineLarge = base.headlineLarge.titulo(), headlineMedium = base.headlineMedium.titulo(), headlineSmall = base.headlineSmall.titulo(),
+    titleLarge = base.titleLarge.titulo(FontWeight.SemiBold, 1.2f),
+    titleMedium = base.titleMedium.titulo(FontWeight.SemiBold, 1.2f),
+    titleSmall = base.titleSmall.titulo(FontWeight.SemiBold, 1.2f),
+    bodyLarge = base.bodyLarge.texto(), bodyMedium = base.bodyMedium.texto(), bodySmall = base.bodySmall.texto(),
+    labelLarge = base.labelLarge.texto(FontWeight.Medium).copy(letterSpacing = 0.06.em),
+    labelMedium = base.labelMedium.texto(FontWeight.Medium).copy(letterSpacing = 0.06.em),
+    labelSmall = base.labelSmall.texto(FontWeight.Medium).copy(letterSpacing = 0.06.em),
 )
 
 @Composable

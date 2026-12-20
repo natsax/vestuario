@@ -158,7 +158,7 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                             selected = destino?.hierarchy?.any { it.route == p.ruta } == true,
                             onClick = { irA(p.ruta) },
                             icon = { Icon(p.icono, contentDescription = null) },
-                            label = { Text(p.titulo, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(p.titulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }
