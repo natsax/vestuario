@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -34,8 +35,10 @@ fun IlustracionBasico(basico: OutfitBasico, modifier: Modifier = Modifier) {
 
 /** Fondo y prendas de un básico; sirve también para pruebas sin pantalla. */
 fun DrawScope.dibujarBasico(basico: OutfitBasico, colores: List<ColorPrenda>) {
-    pintarFondo(fondoPorColores(basico.piezas.map { it.color }, colores))
-    acomodarBasico(basico.piezas).forEach { (pieza, caja) -> dibujarPieza(pieza, caja, colores) }
+    clipRect {
+        pintarFondo(fondoPorColores(basico.piezas.map { it.color }, colores))
+        acomodarBasico(basico.piezas).forEach { (pieza, caja) -> dibujarPieza(pieza, caja, colores) }
+    }
 }
 
 // Acomodo
@@ -114,9 +117,9 @@ private fun acomodarBasico(piezas: List<PiezaBasica>): List<Pair<PiezaBasica, Pa
             else -> listOf(r(0.03f, 0.03f, 0.48f, 0.66f), r(0.22f, 0.06f, 0.62f, 0.44f), r(0.46f, 0.04f, 0.80f, 0.36f))
         }
         superiores.take(cajas.size).forEachIndexed { i, p -> salida += p to (cajas[i] to Alinear.ARRIBA) }
-        porRol[Rol.ABAJO]?.firstOrNull()?.let { salida += it to (r(0.34f, 0.40f, 0.70f, 0.85f) to Alinear.ARRIBA) }
+        porRol[Rol.ABAJO]?.firstOrNull()?.let { salida += it to (r(0.34f, 0.40f, 0.70f, 0.83f) to Alinear.ARRIBA) }
     }
-    porRol[Rol.PIES]?.firstOrNull()?.let { salida += it to (r(0.30f, 0.86f, 0.70f, 0.98f) to Alinear.ABAJO) }
+    porRol[Rol.PIES]?.firstOrNull()?.let { salida += it to (r(0.27f, 0.835f, 0.73f, 0.985f) to Alinear.ABAJO) }
     porRol[Rol.BOLSA]?.firstOrNull()?.let { salida += it to (r(0.71f, 0.44f, 0.97f, 0.68f) to Alinear.CENTRO) }
 
     // Accesorios en los huecos que quedan
