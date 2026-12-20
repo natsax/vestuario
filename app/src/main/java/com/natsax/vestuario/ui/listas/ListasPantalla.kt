@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,7 +95,7 @@ fun ListasPantalla(
                     alBorrar = { c -> alcance.launch { closet.borrarCompra(c.id) } },
                 )
             } else if (pestana == 1) {
-                Limpieza(todas, closet, alAbrirPrenda)
+                Limpieza(todas, compras, closet, alAbrirPrenda)
             } else {
                 Arreglos(todas, closet, alAbrirPrenda)
             }
@@ -165,7 +166,7 @@ private fun Compras(compras: List<Compra>, alMarcar: (Compra, Boolean) -> Unit, 
 }
 
 @Composable
-private fun Limpieza(todas: List<Prenda>, closet: Closet, alAbrirPrenda: (Long) -> Unit) {
+private fun Limpieza(todas: List<Prenda>, compras: List<Compra>, closet: Closet, alAbrirPrenda: (Long) -> Unit) {
     val alcance = rememberCoroutineScope()
     val enLimpieza = todas.filter { it.estado == Prenda.ESTADO_LIMPIEZA }
     val salieron = todas.filter { it.estado in Prenda.salidas }
@@ -196,7 +197,18 @@ private fun Limpieza(todas: List<Prenda>, closet: Closet, alAbrirPrenda: (Long) 
                             }
                         }
                     }
-                    TextButton(onClick = { alcance.launch { closet.regresarAlCloset(p) } }) { Text("Regresar al clóset") }
+                    val origen = "Reemplazo de ${p.clave}"
+                    val yaEnCompras = compras.any { it.origen == origen && !it.comprada }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (yaEnCompras) {
+                            Text("✓ Ya está en Compras para reemplazarla", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        } else {
+                            Button(onClick = {
+                                alcance.launch { closet.agregarCompra("${p.tipo} ${p.color.lowercase()}", "Para reemplazar ${p.clave}", origen) }
+                            }) { Text("Resurtir o reemplazar") }
+                        }
+                        TextButton(onClick = { alcance.launch { closet.regresarAlCloset(p) } }) { Text("Regresar al clóset") }
+                    }
                 }
             }
         }
