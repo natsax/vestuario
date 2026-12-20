@@ -153,7 +153,6 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
         if (usarVestido) elegidas += vestido!! else listOfNotNull(arriba, abajo).forEach { elegidas += it }
         una("Pies")?.let { elegidas += it }
         if (Math.random() < 0.5) una("Encima")?.let { elegidas += it }
-        if (Math.random() < 0.5) una("Accesorio")?.let { elegidas += it }
         puestas.clear()
         puestas.addAll(elegidas.map { it.id })
         seleccion = null

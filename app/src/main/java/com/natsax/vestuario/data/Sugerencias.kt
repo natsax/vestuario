@@ -50,6 +50,7 @@ object Sugerencias {
         azar: Random = Random.Default,
     ): List<List<Prenda>> {
         val pool = todas.filter { it.disponible && it.id != base.id }
+        // Los accesorios (bolsas, sombreros…) no se sugieren: los agrega la usuaria
         fun una(capa: String) = pool.filter { it.capa == capa }.randomOrNull(azar)
         val frio = "Frío" in base.listaClimas || "Lluvia" in base.listaClimas
         val candidatos = (1..80).map {
@@ -68,7 +69,6 @@ object Sugerencias {
             }
             if (base.capa != "Pies") una("Pies")?.let { combo += it }
             if (base.capa != "Encima" && azar.nextDouble() < if (frio) 0.8 else 0.35) una("Encima")?.let { combo += it }
-            if (base.capa != "Accesorio" && azar.nextDouble() < 0.45) una("Accesorio")?.let { combo += it }
             combo to puntos(combo, base) + azar.nextDouble() * 0.8
         }
         val elegidos = mutableListOf<List<Prenda>>()
