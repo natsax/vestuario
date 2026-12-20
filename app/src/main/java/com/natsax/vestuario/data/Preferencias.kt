@@ -17,6 +17,33 @@ class Preferencias(context: Context) {
         _mesesOlvidada.value = meses
     }
 
+    private val _descartadas = MutableStateFlow(prefs.getStringSet(DESCARTADAS, emptySet())!!.toSet())
+    /** Combinaciones que la usuaria no quiere que se le vuelvan a sugerir (ids ordenados, separados por coma). */
+    val descartadas: StateFlow<Set<String>> = _descartadas
+
+    fun descartar(ids: Collection<Long>) {
+        val nuevo = _descartadas.value + claveCombo(ids)
+        prefs.edit().putStringSet(DESCARTADAS, nuevo).apply()
+        _descartadas.value = nuevo
+    }
+
+    private val _basicosOcultos = MutableStateFlow(prefs.getStringSet(OCULTOS, emptySet())!!.toSet())
+    /** Básicos que la usuaria ocultó de la Biblioteca. */
+    val basicosOcultos: StateFlow<Set<String>> = _basicosOcultos
+
+    fun ocultarBasico(id: String, ocultar: Boolean) {
+        val nuevo = if (ocultar) _basicosOcultos.value + id else _basicosOcultos.value - id
+        prefs.edit().putStringSet(OCULTOS, nuevo).apply()
+        _basicosOcultos.value = nuevo
+    }
+
+    /** Vuelve a permitir todas las sugerencias descartadas y los básicos ocultos. */
+    fun restaurarSugerencias() {
+        prefs.edit().remove(DESCARTADAS).remove(OCULTOS).apply()
+        _descartadas.value = emptySet()
+        _basicosOcultos.value = emptySet()
+    }
+
     var ultimoAvisoOlvidadas: Long
         get() = prefs.getLong(ULTIMO_AVISO, 0)
         set(v) = prefs.edit().putLong(ULTIMO_AVISO, v).apply()
@@ -30,5 +57,9 @@ class Preferencias(context: Context) {
         private const val MESES = "meses_olvidada"
         private const val ULTIMO_AVISO = "ultimo_aviso_olvidadas"
         private const val PERMISO = "pidio_permiso_avisos"
+        private const val DESCARTADAS = "sugerencias_descartadas"
+        private const val OCULTOS = "basicos_ocultos"
+
+        fun claveCombo(ids: Collection<Long>): String = ids.toSortedSet().joinToString(",")
     }
 }

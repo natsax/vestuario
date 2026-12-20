@@ -39,6 +39,7 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     }
 
     fun agregar(prenda: Prenda, todas: List<Prenda>) {
+        deSorteo = false
         val porId = todas.associateBy { it.id }
         fun capaDe(id: Long) = porId[id]?.capa
         if (prenda.id in puestas) return
@@ -65,6 +66,7 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     }
 
     fun quitar(id: Long, todas: List<Prenda>) {
+        deSorteo = false
         guardarAcomodos(todas)
         puestas.remove(id)
         if (seleccion == id) seleccion = null
@@ -103,6 +105,7 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     }
 
     fun empezarDeCero(todas: List<Prenda>) {
+        deSorteo = false
         guardarAcomodos(todas)
         puestas.clear()
         seleccion = null
@@ -116,12 +119,25 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
     }
 
     fun cargar(outfit: Outfit, todas: List<Prenda>) {
+        deSorteo = false
         guardarAcomodos(todas)
         puestas.clear()
         val existentes = todas.map { it.id }.toSet()
         puestas.addAll(outfit.idsPrendas.filter { it in existentes })
         seleccion = null
         outfitActual = outfit
+    }
+
+    /** true si lo que está en pantalla salió del dado y no se ha tocado. */
+    var deSorteo by mutableStateOf(false)
+        private set
+
+    /** Sortea evitando las combinaciones descartadas. */
+    fun sortear(todas: List<Prenda>, descartadas: Set<String>) {
+        repeat(25) {
+            sortear(todas)
+            if (com.natsax.vestuario.data.Preferencias.claveCombo(puestas.toList()) !in descartadas) return
+        }
     }
 
     /** Arma un outfit al azar con lo que hay en el clóset. */
@@ -142,6 +158,7 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
         puestas.addAll(elegidas.map { it.id })
         seleccion = null
         outfitActual = null
+        deSorteo = true
     }
 
     fun guardar(nombre: String, estilo: String, estrellas: Int, favorito: Boolean, comoNuevo: Boolean, todas: List<Prenda>, alTerminar: () -> Unit) {

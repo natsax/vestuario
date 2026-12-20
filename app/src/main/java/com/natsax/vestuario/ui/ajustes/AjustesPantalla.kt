@@ -222,6 +222,22 @@ fun AjustesPantalla(closet: Closet, respaldo: Respaldo, preferencias: Preferenci
             }
             HorizontalDivider()
 
+            // Sugerencias descartadas
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val descartadas by preferencias.descartadas.collectAsStateWithLifecycle()
+                val ocultos by preferencias.basicosOcultos.collectAsStateWithLifecycle()
+                Text("Sugerencias descartadas", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Descartaste ${descartadas.size} combinaciones y ocultaste ${ocultos.size} básicos. No te los vuelvo a sugerir.",
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                OutlinedButton(
+                    enabled = descartadas.isNotEmpty() || ocultos.isNotEmpty(),
+                    onClick = { preferencias.restaurarSugerencias() },
+                ) { Text("Volver a sugerirlos todos") }
+            }
+            HorizontalDivider()
+
             // Resumen para IA
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Resumen para la IA", style = MaterialTheme.typography.titleMedium)

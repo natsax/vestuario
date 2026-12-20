@@ -30,7 +30,25 @@ object Sugerencias {
         return p
     }
 
-    fun sugerir(base: Prenda, todas: List<Prenda>, cuantas: Int = 4, azar: Random = Random.Default): List<List<Prenda>> {
+    /** Agrega una prenda a una combinación con las mismas reglas que Arma tu outfit. */
+    fun agregarA(combo: List<Prenda>, p: Prenda): List<Prenda> {
+        if (combo.any { it.id == p.id }) return combo
+        val sinChoque = when (p.capa) {
+            "Arriba", "Encima" -> combo
+            "Accesorio" -> combo
+            "Cuerpo completo", "Abajo" -> combo.filterNot { it.capa == "Abajo" || it.capa == "Cuerpo completo" }
+            else -> combo.filterNot { it.capa == p.capa }
+        }
+        return sinChoque + p
+    }
+
+    fun sugerir(
+        base: Prenda,
+        todas: List<Prenda>,
+        descartadas: Set<String> = emptySet(),
+        cuantas: Int = 4,
+        azar: Random = Random.Default,
+    ): List<List<Prenda>> {
         val pool = todas.filter { it.disponible && it.id != base.id }
         fun una(capa: String) = pool.filter { it.capa == capa }.randomOrNull(azar)
         val frio = "Frío" in base.listaClimas || "Lluvia" in base.listaClimas
@@ -61,7 +79,8 @@ object Sugerencias {
                 // Que cada sugerencia cambie al menos dos prendas
                 (ids - otros).size < 2.coerceAtMost(ids.size - 1)
             }
-            if (!repetido && elegidos.size < cuantas && combo.size > 1) elegidos += combo
+            val descartada = Preferencias.claveCombo(ids) in descartadas
+            if (!repetido && !descartada && elegidos.size < cuantas && combo.size > 1) elegidos += combo
         }
         return elegidos
     }

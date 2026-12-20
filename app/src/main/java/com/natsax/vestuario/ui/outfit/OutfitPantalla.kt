@@ -43,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -81,6 +82,8 @@ fun OutfitPantalla(
     vm: OutfitViewModel,
     todas: List<Prenda>,
     outfits: List<Outfit>,
+    descartadas: Set<String>,
+    alDescartar: (List<Long>) -> Unit,
     alIrAlCloset: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -97,7 +100,7 @@ fun OutfitPantalla(
                 title = { Text(vm.outfitActual?.nombre ?: "Arma tu outfit") },
                 actions = {
                     IconButton(onClick = {
-                        if (todas.isEmpty()) alIrAlCloset() else vm.sortear(todas)
+                        if (todas.isEmpty()) alIrAlCloset() else vm.sortear(todas, descartadas)
                     }) { Icon(Icons.Default.Casino, contentDescription = "Sortéame un outfit") }
                     IconButton(onClick = { vm.espalda = !vm.espalda }) {
                         Icon(Icons.Default.Flip, contentDescription = if (vm.espalda) "Ver frente" else "Ver espalda")
@@ -188,6 +191,17 @@ fun OutfitPantalla(
                         vm.usarHoy(todas) { Toast.makeText(context, "Anotado: lo usaste hoy", Toast.LENGTH_SHORT).show() }
                     }) { Text("Lo usé hoy") }
                 }
+                if (vm.deSorteo) {
+                    TextButton(onClick = {
+                        alDescartar(vm.puestas.toList())
+                        vm.sortear(todas, descartadas + com.natsax.vestuario.data.Preferencias.claveCombo(vm.puestas.toList()))
+                        Toast.makeText(context, "No te lo vuelvo a sugerir", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(Icons.Default.ThumbDown, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("No me lo vuelvas a sugerir")
+                    }
+                }
             }
             Spacer(Modifier.height(96.dp))
         }
@@ -218,7 +232,7 @@ fun OutfitPantalla(
 }
 
 @Composable
-private fun ElegirPrenda(prendas: List<Prenda>, alElegir: (Prenda) -> Unit) {
+fun ElegirPrenda(prendas: List<Prenda>, alElegir: (Prenda) -> Unit) {
     var capa by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().height(520.dp)) {
         Text("Elige una prenda", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))

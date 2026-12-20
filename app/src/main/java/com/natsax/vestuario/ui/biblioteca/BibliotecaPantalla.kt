@@ -60,6 +60,7 @@ fun BibliotecaPantalla(
     alAbrir: (Outfit) -> Unit,
     alBorrar: (Outfit) -> Unit,
     alAbrirBasico: (String) -> Unit,
+    ocultos: Set<String>,
 ) {
     var pestana by rememberSaveable { mutableStateOf(0) }
     var estilo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,7 +80,7 @@ fun BibliotecaPantalla(
         }
     }) { margen ->
         if (pestana == 1) {
-            Basicos(todas, Modifier.padding(margen), alAbrirBasico)
+            Basicos(todas, ocultos, Modifier.padding(margen), alAbrirBasico)
             return@Scaffold
         }
         if (outfits.isEmpty()) {
@@ -148,10 +149,10 @@ fun BibliotecaPantalla(
 }
 
 @Composable
-private fun Basicos(todas: List<Prenda>, modifier: Modifier, alAbrir: (String) -> Unit) {
+private fun Basicos(todas: List<Prenda>, ocultos: Set<String>, modifier: Modifier, alAbrir: (String) -> Unit) {
     var coleccion by rememberSaveable { mutableStateOf<String?>(null) }
     val colores = LocalColores.current
-    val visibles = com.natsax.vestuario.data.Basicos.todos.filter { coleccion == null || it.coleccion == coleccion }
+    val visibles = com.natsax.vestuario.data.Basicos.todos.filter { (coleccion == null || it.coleccion == coleccion) && it.id !in ocultos }
     Column(modifier.fillMaxSize()) {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { FilterChip(selected = coleccion == null, onClick = { coleccion = null }, label = { Text("Todas") }) }

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.Checkroom
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,6 +57,8 @@ fun BasicoPantalla(
     todas: List<Prenda>,
     compras: List<Compra>,
     closet: Closet,
+    oculto: Boolean,
+    alOcultar: (Boolean) -> Unit,
     alArmar: (List<Prenda>) -> Unit,
     alVolver: () -> Unit,
 ) {
@@ -71,6 +75,14 @@ fun BasicoPantalla(
             TopAppBar(
                 title = { Text(basico.nombre) },
                 navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Regresar") } },
+                actions = {
+                    IconButton(onClick = { alOcultar(!oculto) }) {
+                        Icon(
+                            if (oculto) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (oculto) "Volver a mostrar" else "No me lo vuelvas a sugerir",
+                        )
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(aviso) },

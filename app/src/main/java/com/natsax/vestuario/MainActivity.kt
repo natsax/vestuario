@@ -130,6 +130,8 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
     val agenda by app.closet.agenda.collectAsStateWithLifecycle(emptyList())
     val compras by app.closet.compras.collectAsStateWithLifecycle(emptyList())
     val meses by app.preferencias.mesesOlvidada.collectAsStateWithLifecycle()
+    val descartadas by app.preferencias.descartadas.collectAsStateWithLifecycle()
+    val ocultos by app.preferencias.basicosOcultos.collectAsStateWithLifecycle()
     val olvidadas = app.closet.olvidadas(todas, meses)
     LaunchedEffect(abrir) {
         when (abrir) {
@@ -171,7 +173,12 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
         Box(contenido) {
             NavHost(nav, startDestination = Pestana.OUTFIT.ruta) {
                 composable(Pestana.OUTFIT.ruta) {
-                    OutfitPantalla(outfitVm, todas, outfits, alIrAlCloset = { irA(Pestana.CLOSET.ruta) })
+                    OutfitPantalla(
+                        outfitVm, todas, outfits,
+                        descartadas = descartadas,
+                        alDescartar = { app.preferencias.descartar(it) },
+                        alIrAlCloset = { irA(Pestana.CLOSET.ruta) },
+                    )
                 }
                 composable(Pestana.CLOSET.ruta) {
                     ClosetPantalla(
@@ -188,6 +195,7 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                         alAbrir = { abrirOutfit(it) },
                         alBorrar = { o -> alcance.launch { app.closet.borrarOutfit(o.id) } },
                         alAbrirBasico = { id -> nav.navigate("basico/$id") },
+                        ocultos = ocultos,
                     )
                 }
                 composable(Pestana.CALENDARIO.ruta) {
@@ -227,6 +235,8 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                     } else {
                         BasicoPantalla(
                             basico = b, todas = todas, compras = compras, closet = app.closet,
+                            oculto = b.id in ocultos,
+                            alOcultar = { si -> app.preferencias.ocultarBasico(b.id, si); if (si) nav.popBackStack() },
                             alArmar = { prendas ->
                                 outfitVm.cargarPrendas(prendas, todas)
                                 irA(Pestana.OUTFIT.ruta)
@@ -244,6 +254,8 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                     if (p != null) {
                         SugerenciasPantalla(
                             prenda = p, todas = todas,
+                            descartadas = descartadas,
+                            alDescartar = { app.preferencias.descartar(it) },
                             alArmar = { combo ->
                                 outfitVm.cargarPrendas(combo, todas)
                                 irA(Pestana.OUTFIT.ruta)
