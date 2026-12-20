@@ -27,6 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.natsax.vestuario.data.Coincidencias
 import com.natsax.vestuario.data.Outfit
 import com.natsax.vestuario.data.Prenda
 import com.natsax.vestuario.ui.comun.Estrellas
@@ -56,7 +59,9 @@ fun BibliotecaPantalla(
     todas: List<Prenda>,
     alAbrir: (Outfit) -> Unit,
     alBorrar: (Outfit) -> Unit,
+    alAbrirBasico: (String) -> Unit,
 ) {
+    var pestana by rememberSaveable { mutableStateOf(0) }
     var estilo by rememberSaveable { mutableStateOf<String?>(null) }
     var mejores by rememberSaveable { mutableStateOf(false) }
     var favoritos by rememberSaveable { mutableStateOf(false) }
@@ -64,12 +69,24 @@ fun BibliotecaPantalla(
     val porId = todas.associateBy { it.id }
     val colores = LocalColores.current
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Biblioteca") }) }) { margen ->
+    Scaffold(topBar = {
+        Column {
+            TopAppBar(title = { Text("Biblioteca") })
+            TabRow(selectedTabIndex = pestana) {
+                Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Mis outfits") })
+                Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Básicos") })
+            }
+        }
+    }) { margen ->
+        if (pestana == 1) {
+            Basicos(todas, Modifier.padding(margen), alAbrirBasico)
+            return@Scaffold
+        }
         if (outfits.isEmpty()) {
             Column(Modifier.padding(margen)) {
                 Proximamente(
                     Icons.Default.Collections, "Todavía no guardas outfits",
-                    "Arma uno en “Arma tu outfit” y tócale “Guardar outfit”. Aquí los verás por estilo y los mejor calificados.",
+                    "Arma uno en “Arma tu outfit” y tócale “Guardar outfit”. Aquí los verás por estilo y los mejor calificados. Mientras, mira la pestaña Básicos.",
                 )
             }
             return@Scaffold
@@ -127,5 +144,38 @@ fun BibliotecaPantalla(
             confirmButton = { TextButton(onClick = { alBorrar(o); borrar = null }) { Text("Borrar") } },
             dismissButton = { TextButton(onClick = { borrar = null }) { Text("Cancelar") } },
         )
+    }
+}
+
+@Composable
+private fun Basicos(todas: List<Prenda>, modifier: Modifier, alAbrir: (String) -> Unit) {
+    var coleccion by rememberSaveable { mutableStateOf<String?>(null) }
+    val colores = LocalColores.current
+    val visibles = com.natsax.vestuario.data.Basicos.todos.filter { coleccion == null || it.coleccion == coleccion }
+    Column(modifier.fillMaxSize()) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { FilterChip(selected = coleccion == null, onClick = { coleccion = null }, label = { Text("Todas") }) }
+            items(com.natsax.vestuario.data.Basicos.colecciones) { c ->
+                FilterChip(selected = coleccion == c, onClick = { coleccion = if (coleccion == c) null else c }, label = { Text(c) })
+            }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(150.dp),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(visibles, key = { it.id }) { b ->
+                val tienes = Coincidencias.buscar(b, todas, colores).count { it.prenda != null }
+                Card(Modifier.clickable { alAbrir(b.id) }) {
+                    IlustracionBasico(b, Modifier.fillMaxWidth().aspectRatio(PROPORCION_LIENZO))
+                    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(b.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(b.coleccion, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                        Text("Tienes $tienes de ${b.piezas.size}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
     }
 }

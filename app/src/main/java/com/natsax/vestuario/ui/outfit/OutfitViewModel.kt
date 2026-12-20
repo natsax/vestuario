@@ -109,6 +109,12 @@ class OutfitViewModel(private val closet: Closet) : ViewModel() {
         outfitActual = null
     }
 
+    /** Empieza un outfit nuevo con estas prendas (por ejemplo, desde un básico). */
+    fun cargarPrendas(prendas: List<Prenda>, todas: List<Prenda>) {
+        empezarDeCero(todas)
+        prendas.forEach { agregar(it, todas) }
+    }
+
     fun cargar(outfit: Outfit, todas: List<Prenda>) {
         guardarAcomodos(todas)
         puestas.clear()

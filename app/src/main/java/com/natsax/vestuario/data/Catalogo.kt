@@ -45,12 +45,15 @@ object Opciones {
         Tipo("Body", "BOD", "Arriba"),
         Tipo("Suéter", "SUE", "Arriba"),
         Tipo("Sudadera", "SUD", "Arriba"),
+        Tipo("Polo", "POL", "Arriba"),
+        Tipo("Cuello de tortuga", "CTO", "Arriba"),
         // Abajo
         Tipo("Pantalón", "PAN", "Abajo"),
         Tipo("Jeans", "JEA", "Abajo"),
         Tipo("Falda", "FAL", "Abajo"),
         Tipo("Short", "SHO", "Abajo"),
         Tipo("Leggings", "LEG", "Abajo"),
+        Tipo("Jogger o pants", "JOG", "Abajo"),
         // Cuerpo completo
         Tipo("Vestido", "VES", "Cuerpo completo"),
         Tipo("Overol", "OVE", "Cuerpo completo"),
@@ -64,6 +67,7 @@ object Opciones {
         Tipo("Chaleco", "CHL", "Encima"),
         Tipo("Cárdigan", "CAR", "Encima"),
         Tipo("Gabardina", "GAB", "Encima"),
+        Tipo("Impermeable", "IMP", "Encima"),
         // Pies
         Tipo("Zapatos", "ZAP", "Pies"),
         Tipo("Tenis", "TEN", "Pies"),
@@ -72,6 +76,9 @@ object Opciones {
         Tipo("Sandalias", "SAN", "Pies"),
         Tipo("Tacones", "TAC", "Pies"),
         Tipo("Flats", "FLA", "Pies"),
+        Tipo("Mocasines", "MCS", "Pies"),
+        Tipo("Derby u oxford", "DER", "Pies"),
+        Tipo("Botas de lluvia", "BLL", "Pies"),
         // Bolsas
         Tipo("Bolsa", "BOL", "Accesorio", subgrupo = "Bolsas"),
         Tipo("Mochila", "MOC", "Accesorio", subgrupo = "Bolsas"),
@@ -92,6 +99,8 @@ object Opciones {
         Tipo("Bufanda", "BUF", "Accesorio", subgrupo = "Complementos"),
         Tipo("Pañuelo", "PNU", "Accesorio", subgrupo = "Complementos"),
         Tipo("Sombrero o gorra", "SOM", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Gorro o boina", "GOR", "Accesorio", subgrupo = "Complementos"),
+        Tipo("Paraguas", "PAR", "Accesorio", subgrupo = "Complementos"),
         Tipo("Guantes", "GUA", "Accesorio", subgrupo = "Complementos"),
         Tipo("Medias o mallas", "MED", "Accesorio", subgrupo = "Complementos"),
         Tipo("Calcetines", "CAL", "Accesorio", subgrupo = "Complementos"),

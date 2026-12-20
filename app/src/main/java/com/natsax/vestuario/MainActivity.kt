@@ -53,6 +53,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.natsax.vestuario.ui.agregar.AgregarPantalla
 import com.natsax.vestuario.ui.biblioteca.BibliotecaPantalla
+import com.natsax.vestuario.ui.biblioteca.BasicoPantalla
+import com.natsax.vestuario.data.Basicos
 import com.natsax.vestuario.ui.outfit.OutfitPantalla
 import com.natsax.vestuario.ui.outfit.OutfitViewModel
 import com.natsax.vestuario.data.Outfit
@@ -153,7 +155,7 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                             selected = destino?.hierarchy?.any { it.route == p.ruta } == true,
                             onClick = { irA(p.ruta) },
                             icon = { Icon(p.icono, contentDescription = null) },
-                            label = { Text(p.titulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(p.titulo, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }
@@ -184,6 +186,7 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                         todas = todas,
                         alAbrir = { abrirOutfit(it) },
                         alBorrar = { o -> alcance.launch { app.closet.borrarOutfit(o.id) } },
+                        alAbrirBasico = { id -> nav.navigate("basico/$id") },
                     )
                 }
                 composable(Pestana.CALENDARIO.ruta) {
@@ -212,6 +215,24 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                         },
                         alVolver = { nav.popBackStack() },
                     )
+                }
+                composable(
+                    "basico/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { e ->
+                    val b = Basicos.porId(e.arguments?.getString("id").orEmpty())
+                    if (b == null) {
+                        LaunchedEffect(Unit) { nav.popBackStack() }
+                    } else {
+                        BasicoPantalla(
+                            basico = b, todas = todas, compras = compras, closet = app.closet,
+                            alArmar = { prendas ->
+                                outfitVm.cargarPrendas(prendas, todas)
+                                irA(Pestana.OUTFIT.ruta)
+                            },
+                            alVolver = { nav.popBackStack() },
+                        )
+                    }
                 }
                 composable("ahorro") {
                     AhorroPantalla(todas, app.closet, alVolver = { nav.popBackStack() })

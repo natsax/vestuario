@@ -43,10 +43,14 @@ enum class Fondo(val nombre: String) { GRIS("Gris topo"), PAPIRO("Papiro"), MARM
 const val PROPORCION_LIENZO = 0.8f
 
 /** Elige el fondo según qué tan clara u oscura es la ropa del outfit. */
-fun fondoAutomatico(prendas: List<Prenda>, colores: List<ColorPrenda>): Fondo {
-    if (prendas.isEmpty()) return Fondo.GRIS
-    val luz = prendas.map { p ->
-        val argb = colores.firstOrNull { it.nombre == p.color }?.argb ?: 0L
+fun fondoAutomatico(prendas: List<Prenda>, colores: List<ColorPrenda>): Fondo =
+    fondoPorColores(prendas.map { it.color }, colores)
+
+/** Igual que [fondoAutomatico], a partir de los nombres de los colores. */
+fun fondoPorColores(nombres: List<String>, colores: List<ColorPrenda>): Fondo {
+    if (nombres.isEmpty()) return Fondo.GRIS
+    val luz = nombres.map { nombre ->
+        val argb = colores.firstOrNull { it.nombre == nombre }?.argb ?: 0L
         if (argb == 0L) 0.5 else {
             val r = ((argb shr 16) and 0xFF) / 255.0
             val g = ((argb shr 8) and 0xFF) / 255.0
@@ -227,7 +231,10 @@ fun Lienzo(
 
 @Composable
 fun DibujoFondo(fondo: Fondo, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+    Canvas(modifier) { pintarFondo(fondo) }
+}
+
+fun DrawScope.pintarFondo(fondo: Fondo) {
         when (fondo) {
             Fondo.GRIS -> {
                 drawRect(Color(0xFF8E857D))
@@ -236,7 +243,6 @@ fun DibujoFondo(fondo: Fondo, modifier: Modifier = Modifier) {
             Fondo.PAPIRO -> papiro()
             Fondo.MARMOL -> marmol()
         }
-    }
 }
 
 private fun DrawScope.papiro() {
