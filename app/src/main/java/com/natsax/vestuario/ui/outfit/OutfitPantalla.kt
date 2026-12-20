@@ -157,7 +157,7 @@ fun OutfitPantalla(
                     Text(
                         if (todas.isEmpty()) "Primero agrega prendas en tu Clóset."
                         else "Toca “Agregar prenda” o el dado para que te sortee uno.",
-                        color = if (fondo == Fondo.MARMOL) Color.White else Color(0xFF3A2E26),
+                        color = if (fondo.oscuro) Color.White else Color(0xFF3A2E26),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(32.dp),
                     )

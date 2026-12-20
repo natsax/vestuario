@@ -1,5 +1,12 @@
 package com.natsax.vestuario.ui.outfit
 
+import com.natsax.vestuario.R
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -36,8 +43,17 @@ import com.natsax.vestuario.data.Prenda
 import java.io.File
 import kotlin.random.Random
 
-/** Fondos del lienzo: gris topo, papiro para ropa oscura y mármol negro para ropa clara. */
-enum class Fondo(val nombre: String) { GRIS("Gris topo"), PAPIRO("Papiro"), MARMOL("Mármol negro") }
+/** Fondos del lienzo: texturas propias que eligió Laura. */
+enum class Fondo(val nombre: String, @DrawableRes val imagen: Int, val colorBase: Long, val oscuro: Boolean = false) {
+    PAPEL_NEGRO("Papel negro arrugado", R.drawable.fondo_papel_negro, 0xFF303032, oscuro = true),
+    PAPEL_BEIGE("Papel beige arrugado", R.drawable.fondo_papel_beige, 0xFFE6D6BE),
+    PAPEL_BLANCO("Papel blanco arrugado", R.drawable.fondo_papel_blanco, 0xFFF2F2F0),
+    PAPEL_TEXTURIZADO("Papel beige texturizado", R.drawable.fondo_papel_texturizado, 0xFFE8DCC8),
+    CONCRETO("Concreto gris", R.drawable.fondo_concreto, 0xFF8E8E8E),
+    METAL("Metal gris", R.drawable.fondo_metal, 0xFFB4BEC6),
+    SEDA("Seda blanca", R.drawable.fondo_seda, 0xFFEDEDEF),
+    MARMOL_BLANCO("Mármol blanco", R.drawable.fondo_marmol_blanco, 0xFFF0F0EE),
+}
 
 /** Proporción ancho / alto del lienzo, como una foto vertical. */
 const val PROPORCION_LIENZO = 0.8f
@@ -48,7 +64,7 @@ fun fondoAutomatico(prendas: List<Prenda>, colores: List<ColorPrenda>): Fondo =
 
 /** Igual que [fondoAutomatico], a partir de los nombres de los colores. */
 fun fondoPorColores(nombres: List<String>, colores: List<ColorPrenda>): Fondo {
-    if (nombres.isEmpty()) return Fondo.GRIS
+    if (nombres.isEmpty()) return Fondo.CONCRETO
     val luz = nombres.map { nombre ->
         val argb = colores.firstOrNull { it.nombre == nombre }?.argb ?: 0L
         if (argb == 0L) 0.5 else {
@@ -59,9 +75,9 @@ fun fondoPorColores(nombres: List<String>, colores: List<ColorPrenda>): Fondo {
         }
     }.average()
     return when {
-        luz < 0.38 -> Fondo.PAPIRO
-        luz > 0.62 -> Fondo.MARMOL
-        else -> Fondo.GRIS
+        luz < 0.38 -> Fondo.PAPEL_BEIGE
+        luz > 0.62 -> Fondo.PAPEL_NEGRO
+        else -> Fondo.CONCRETO
     }
 }
 
@@ -231,77 +247,26 @@ fun Lienzo(
 
 @Composable
 fun DibujoFondo(fondo: Fondo, modifier: Modifier = Modifier) {
-    Canvas(modifier) { pintarFondo(fondo) }
+    val imagen = ImageBitmap.imageResource(fondo.imagen)
+    Canvas(modifier) { pintarFondo(fondo, imagen) }
 }
 
-fun DrawScope.pintarFondo(fondo: Fondo) {
-        when (fondo) {
-            Fondo.GRIS -> {
-                drawRect(Color(0xFF8E857D))
-                drawRect(Brush.radialGradient(listOf(Color(0x14FFFFFF), Color(0x22000000)), center, size.maxDimension * 0.75f))
-            }
-            Fondo.PAPIRO -> papiro()
-            Fondo.MARMOL -> marmol()
-        }
-}
-
-private fun DrawScope.papiro() {
-    drawRect(Color(0xFFE8D9B9))
-    val r = Random(11)
-    val fino = 1.dp.toPx()
-    // Fibras horizontales y verticales del papiro
-    repeat(160) {
-        val y = r.nextFloat() * size.height
-        val clara = r.nextBoolean()
-        val color = if (clara) Color(0xFFF5ECD7) else Color(0xFFCDB98F)
-        val camino = Path().apply {
-            moveTo(0f, y)
-            var x = 0f
-            var yy = y
-            while (x < size.width) {
-                x += size.width / 8
-                yy += (r.nextFloat() - 0.5f) * 3f
-                lineTo(x, yy)
-            }
-        }
-        drawPath(camino, color.copy(alpha = 0.25f + r.nextFloat() * 0.35f), style = Stroke(fino * (0.5f + r.nextFloat() * 1.5f)))
+/** Dibuja la textura del fondo recortada para llenar el lienzo (o su color base si no hay imagen). */
+fun DrawScope.pintarFondo(fondo: Fondo, imagen: ImageBitmap?) {
+    if (imagen == null) {
+        drawRect(Color(fondo.colorBase))
+        return
     }
-    repeat(50) {
-        val x = r.nextFloat() * size.width
-        drawLine(
-            Color(0xFFC9B48A).copy(alpha = 0.12f + r.nextFloat() * 0.18f),
-            Offset(x, 0f), Offset(x + (r.nextFloat() - 0.5f) * 6f, size.height),
-            strokeWidth = fino * (0.5f + r.nextFloat()),
-        )
-    }
-    drawRect(Brush.radialGradient(listOf(Color(0x00000000), Color(0x30623E12)), center, size.maxDimension * 0.7f))
-}
-
-private fun DrawScope.marmol() {
-    drawRect(Color(0xFF151517))
-    drawRect(Brush.radialGradient(listOf(Color(0xFF2A2A2F), Color(0xFF111113)), Offset(size.width * 0.35f, size.height * 0.3f), size.maxDimension * 0.9f))
-    val r = Random(5)
-    // Vetas claras que cruzan la piedra
-    repeat(14) { i ->
-        val principal = i < 5
-        var p = Offset(r.nextFloat() * size.width * 1.2f - size.width * 0.1f, -10f)
-        val camino = Path().apply { moveTo(p.x, p.y) }
-        val pasos = 14
-        val angulo = (r.nextFloat() - 0.5f) * 1.2f
-        repeat(pasos) {
-            val siguiente = Offset(
-                p.x + (angulo + (r.nextFloat() - 0.5f) * 0.9f) * size.width / pasos * 2.5f,
-                p.y + size.height / pasos * (0.7f + r.nextFloat() * 0.6f),
-            )
-            val control = Offset((p.x + siguiente.x) / 2 + (r.nextFloat() - 0.5f) * 40f, (p.y + siguiente.y) / 2)
-            camino.quadraticTo(control.x, control.y, siguiente.x, siguiente.y)
-            p = siguiente
-        }
-        val ancho = if (principal) 1.6f + r.nextFloat() * 1.8f else 0.4f + r.nextFloat() * 0.8f
-        val alfa = if (principal) 0.18f + r.nextFloat() * 0.15f else 0.07f + r.nextFloat() * 0.1f
-        drawPath(camino, Color(0xFFE9E6E1).copy(alpha = alfa), style = Stroke(ancho.dp.toPx()))
-        if (principal) drawPath(camino, Color(0xFFBFB8AE).copy(alpha = 0.05f), style = Stroke((ancho * 5).dp.toPx()))
-    }
+    val escala = maxOf(size.width / imagen.width, size.height / imagen.height)
+    val ancho = (size.width / escala).toInt().coerceIn(1, imagen.width)
+    val alto = (size.height / escala).toInt().coerceIn(1, imagen.height)
+    drawImage(
+        imagen,
+        srcOffset = IntOffset((imagen.width - ancho) / 2, (imagen.height - alto) / 2),
+        srcSize = IntSize(ancho, alto),
+        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+        filterQuality = FilterQuality.Medium,
+    )
 }
 
 /** Orden de capas para ordenar listas. */

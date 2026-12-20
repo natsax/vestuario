@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,13 +32,14 @@ import com.natsax.vestuario.ui.outfit.fondoPorColores
 @Composable
 fun IlustracionBasico(basico: OutfitBasico, modifier: Modifier = Modifier) {
     val colores = LocalColores.current
-    Canvas(modifier) { dibujarBasico(basico, colores) }
+    val imagen = ImageBitmap.imageResource(fondoPorColores(basico.piezas.map { it.color }, colores).imagen)
+    Canvas(modifier) { dibujarBasico(basico, colores, imagen) }
 }
 
 /** Fondo y prendas de un básico; sirve también para pruebas sin pantalla. */
-fun DrawScope.dibujarBasico(basico: OutfitBasico, colores: List<ColorPrenda>) {
+fun DrawScope.dibujarBasico(basico: OutfitBasico, colores: List<ColorPrenda>, fondo: ImageBitmap? = null) {
     clipRect {
-        pintarFondo(fondoPorColores(basico.piezas.map { it.color }, colores))
+        pintarFondo(fondoPorColores(basico.piezas.map { it.color }, colores), fondo)
         acomodarBasico(basico.piezas).forEach { (pieza, caja) -> dibujarPieza(pieza, caja, colores) }
     }
 }
