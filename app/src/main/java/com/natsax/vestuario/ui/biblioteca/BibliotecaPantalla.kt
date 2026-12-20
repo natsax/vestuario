@@ -1,5 +1,15 @@
 package com.natsax.vestuario.ui.biblioteca
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.natsax.vestuario.data.Inspiracion
+import java.io.File
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -67,8 +77,14 @@ fun BibliotecaPantalla(
     alBorrar: (Outfit) -> Unit,
     alAbrirBasico: (String) -> Unit,
     ocultos: Set<String>,
+    inspiraciones: List<Inspiracion>,
+    alSubirInspiracion: (Uri) -> Unit,
+    alAbrirInspiracion: (Long) -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(0) }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) alSubirInspiracion(uri)
+    }
     var estilo by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritos by rememberSaveable { mutableStateOf(false) }
     var borrar by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -81,9 +97,22 @@ fun BibliotecaPantalla(
             TabRow(selectedTabIndex = pestana) {
                 Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Mis outfits") })
                 Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Básicos") })
+                Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Inspiración") })
             }
         }
+    }, floatingActionButton = {
+        if (pestana == 2) {
+            ExtendedFloatingActionButton(
+                onClick = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                icon = { Icon(Icons.Default.AddPhotoAlternate, null) },
+                text = { Text("Subir inspiración") },
+            )
+        }
     }) { margen ->
+        if (pestana == 2) {
+            Inspiraciones(inspiraciones, todas, Modifier.padding(margen), alAbrirInspiracion)
+            return@Scaffold
+        }
         if (pestana == 1) {
             Basicos(todas, ocultos, Modifier.padding(margen), alAbrirBasico)
             return@Scaffold
@@ -216,6 +245,38 @@ fun TarjetaOutfit(
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp)
                     .background(Color(0x66000000), RoundedCornerShape(16.dp)),
             ) { Icon(Icons.Default.Delete, contentDescription = "Borrar outfit", tint = Color.White, modifier = Modifier.size(18.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun Inspiraciones(lista: List<Inspiracion>, todas: List<Prenda>, modifier: Modifier, alAbrir: (Long) -> Unit) {
+    val colores = LocalColores.current
+    if (lista.isEmpty()) {
+        Column(modifier) {
+            Proximamente(
+                Icons.Default.AddPhotoAlternate, "Sube fotos de outfits que te gusten",
+                "Una captura de Pinterest, una foto de revista o de una amiga. Luego marcas sus piezas y te digo cuáles tienes en tu clóset y cuáles te faltan.",
+            )
+        }
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(lista, key = { it.id }) { ins ->
+            val piezas = ins.listaPiezas
+            val tienes = if (piezas.isEmpty()) 0 else Coincidencias.buscar(piezas, todas, colores).count { it.prenda != null }
+            TarjetaOutfit(
+                alTocar = { alAbrir(ins.id) },
+                dibujo = { m -> AsyncImage(File(ins.foto), ins.nombre, contentScale = ContentScale.Crop, modifier = m) },
+                nombre = ins.nombre,
+                detalle = if (piezas.isEmpty()) "Toca para marcar sus piezas" else "Tienes $tienes de ${piezas.size}",
+            )
         }
     }
 }

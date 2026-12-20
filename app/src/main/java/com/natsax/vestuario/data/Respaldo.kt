@@ -101,6 +101,14 @@ class Respaldo(
                 )
             }
         })
+        json.put("inspiraciones", JSONArray().apply {
+            bitacora.listaInspiraciones().forEach { ins ->
+                val archivo = File(ins.foto)
+                val nombre = "inspiraciones/${ins.id}_${archivo.name}"
+                fotos += nombre to archivo
+                put(JSONObject().put("nombre", ins.nombre).put("piezas", ins.piezas).put("fecha", ins.fecha).put("foto", nombre))
+            }
+        })
         val salida = context.contentResolver.openOutputStream(destino) ?: error("No se pudo crear el archivo")
         ZipOutputStream(salida.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(ARCHIVO_DATOS))
@@ -131,6 +139,8 @@ class Respaldo(
                             datos = zip.readBytes().decodeToString()
                         } else if (e.name.startsWith("fotos/") && !e.name.contains("..")) {
                             File(temporal, e.name.substringAfterLast("/")).outputStream().use { zip.copyTo(it) }
+                        } else if (e.name.startsWith("inspiraciones/") && !e.name.contains("..")) {
+                            File(temporal, "insp_" + e.name.substringAfterLast("/")).outputStream().use { zip.copyTo(it) }
                         }
                     }
                 }
@@ -276,6 +286,21 @@ class Respaldo(
                     )
                 }
             }
+            val inspiracionesActuales = bitacora.listaInspiraciones().map { it.nombre to it.fecha }.toSet()
+            json.optJSONArray("inspiraciones")?.let { arr ->
+                val carpeta = File(context.filesDir, "inspiraciones").apply { mkdirs() }
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    if ((o.getString("nombre") to o.optLong("fecha")) in inspiracionesActuales) continue
+                    val origenFoto = File(temporal, "insp_" + o.getString("foto").substringAfterLast("/"))
+                    if (!origenFoto.exists()) continue
+                    val destinoFoto = File(carpeta, "${System.currentTimeMillis()}_$i.jpg")
+                    origenFoto.copyTo(destinoFoto, overwrite = true)
+                    bitacora.agregarInspiracion(
+                        Inspiracion(nombre = o.getString("nombre"), foto = destinoFoto.absolutePath, piezas = o.optString("piezas"), fecha = o.optLong("fecha", System.currentTimeMillis())),
+                    )
+                }
+            }
             Resultado(nuevas, repetidas, tiposNuevos, coloresNuevos, outfitsNuevos)
         } finally {
             temporal.deleteRecursively()
@@ -322,7 +347,7 @@ class Respaldo(
     }
 
     companion object {
-        const val FORMATO = 3
+        const val FORMATO = 4
         private const val ARCHIVO_DATOS = "vestuario.json"
     }
 }

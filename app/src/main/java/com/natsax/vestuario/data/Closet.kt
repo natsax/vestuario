@@ -204,6 +204,21 @@ class Closet(
 
     suspend fun borrarOutfit(id: Long) = bitacora.borrarOutfit(id)
 
+    // Inspiraciones
+
+    val inspiraciones = bitacora.inspiraciones()
+
+    /** Copia la foto a la app y crea la inspiración. Devuelve su id. */
+    suspend fun agregarInspiracion(foto: File, nombre: String): Long =
+        bitacora.agregarInspiracion(Inspiracion(nombre = nombre, foto = foto.absolutePath, fecha = System.currentTimeMillis()))
+
+    suspend fun actualizarInspiracion(i: Inspiracion) = bitacora.actualizarInspiracion(i)
+
+    suspend fun borrarInspiracion(i: Inspiracion) {
+        bitacora.borrarInspiracion(i.id)
+        File(i.foto).delete()
+    }
+
     suspend fun borrar(prenda: Prenda) {
         bitacora.borrarObservacionesDe(prenda.id)
         dao.borrar(prenda)

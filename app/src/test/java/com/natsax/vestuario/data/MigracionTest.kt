@@ -32,7 +32,7 @@ class MigracionTest {
             )
             close()
         }
-        ayudante.runMigrationsAndValidate(nombre, 4, true, *VestuarioDb.migraciones).close()
+        ayudante.runMigrationsAndValidate(nombre, 5, true, *VestuarioDb.migraciones).close()
 
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), VestuarioDb::class.java, nombre)
             .addMigrations(*VestuarioDb.migraciones)
@@ -62,7 +62,7 @@ class MigracionTest {
             execSQL("INSERT INTO tipos_propios (nombre, prefijo, capa) VALUES ('Kimono', 'KIM', 'Encima')")
             close()
         }
-        ayudante.runMigrationsAndValidate(nombre, 4, true, VestuarioDb.DE_2_A_3, VestuarioDb.DE_3_A_4).close()
+        ayudante.runMigrationsAndValidate(nombre, 5, true, VestuarioDb.DE_2_A_3, VestuarioDb.DE_3_A_4, VestuarioDb.DE_4_A_5).close()
     }
 
     @Test
@@ -78,9 +78,22 @@ class MigracionTest {
             execSQL("INSERT INTO observaciones (prendaId, fecha, texto) VALUES (1, 1734560000000, 'se arruga')")
             close()
         }
-        ayudante.runMigrationsAndValidate(nombre, 4, true, VestuarioDb.DE_3_A_4).apply {
+        ayudante.runMigrationsAndValidate(nombre, 5, true, VestuarioDb.DE_3_A_4, VestuarioDb.DE_4_A_5).apply {
             query("SELECT COUNT(*) FROM outfits").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
             query("SELECT escala FROM prendas").use { it.moveToFirst(); assertEquals(1.2, it.getDouble(0), 0.001) }
+            close()
+        }
+    }
+
+    @Test
+    fun deVersion4AVersion5ConservaComprasYAgenda() {
+        ayudante.createDatabase(nombre, 4).apply {
+            execSQL("INSERT INTO compras (texto, nota, origen, comprada, fecha) VALUES ('Blazer beige', '', 'Agregado a mano', 0, 1734560000000)")
+            close()
+        }
+        ayudante.runMigrationsAndValidate(nombre, 5, true, VestuarioDb.DE_4_A_5).apply {
+            query("SELECT COUNT(*) FROM compras").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+            execSQL("INSERT INTO inspiraciones (nombre, foto, piezas, fecha) VALUES ('Pinterest', '/i.jpg', 'Blazer|Beige', 1)")
             close()
         }
     }

@@ -48,11 +48,14 @@ object Coincidencias {
         return if (d < 0.2) 1 else 0
     }
 
-    fun buscar(basico: OutfitBasico, prendas: List<Prenda>, colores: List<ColorPrenda>): List<Coincidencia> {
+    fun buscar(basico: OutfitBasico, prendas: List<Prenda>, colores: List<ColorPrenda>): List<Coincidencia> =
+        buscar(basico.piezas, prendas, colores)
+
+    fun buscar(piezas: List<PiezaBasica>, prendas: List<Prenda>, colores: List<ColorPrenda>): List<Coincidencia> {
         val disponibles = prendas.filter { it.activa }.toMutableList()
-        // Primero las piezas grandes, para que no se les adelanten los accesorios
-        val resultado = arrayOfNulls<Coincidencia>(basico.piezas.size)
-        basico.piezas.withIndex().forEach { (i, pieza) ->
+        // En orden: cada prenda del clóset se usa para una sola pieza
+        val resultado = arrayOfNulls<Coincidencia>(piezas.size)
+        piezas.withIndex().forEach { (i, pieza) ->
             val mejor = disponibles
                 .map { pr -> pr to (puntosTipo(pieza.tipo, pr.tipo) to puntosColor(pieza.color, pr.color, colores)) }
                 .filter { (_, pts) -> pts.first > 0 && pts.second > 0 }

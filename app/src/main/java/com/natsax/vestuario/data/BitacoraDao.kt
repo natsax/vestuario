@@ -44,6 +44,21 @@ interface BitacoraDao {
     @Query("DELETE FROM outfits WHERE id = :id")
     suspend fun borrarOutfit(id: Long)
 
+    @Query("SELECT * FROM inspiraciones ORDER BY fecha DESC")
+    fun inspiraciones(): Flow<List<Inspiracion>>
+
+    @Query("SELECT * FROM inspiraciones")
+    suspend fun listaInspiraciones(): List<Inspiracion>
+
+    @Insert
+    suspend fun agregarInspiracion(i: Inspiracion): Long
+
+    @Update
+    suspend fun actualizarInspiracion(i: Inspiracion)
+
+    @Query("DELETE FROM inspiraciones WHERE id = :id")
+    suspend fun borrarInspiracion(id: Long)
+
     @Query("DELETE FROM observaciones WHERE prendaId = :prendaId")
     suspend fun borrarObservacionesDe(prendaId: Long)
 }

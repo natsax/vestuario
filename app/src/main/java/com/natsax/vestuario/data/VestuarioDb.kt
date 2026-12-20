@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Prenda::class, TipoPropio::class, ColorPropio::class, Observacion::class, Uso::class, Outfit::class, Compra::class, Agendado::class],
-    version = 4,
+    entities = [Prenda::class, TipoPropio::class, ColorPropio::class, Observacion::class, Uso::class, Outfit::class, Compra::class, Agendado::class, Inspiracion::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class VestuarioDb : RoomDatabase() {
@@ -81,7 +81,17 @@ abstract class VestuarioDb : RoomDatabase() {
             }
         }
 
-        val migraciones = arrayOf(DE_1_A_2, DE_2_A_3, DE_3_A_4)
+        /** Versión 5: fotos de inspiración con sus piezas. */
+        val DE_4_A_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS inspiraciones (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "nombre TEXT NOT NULL, foto TEXT NOT NULL, piezas TEXT NOT NULL, fecha INTEGER NOT NULL)",
+                )
+            }
+        }
+
+        val migraciones = arrayOf(DE_1_A_2, DE_2_A_3, DE_3_A_4, DE_4_A_5)
 
         fun crear(context: Context): VestuarioDb =
             Room.databaseBuilder(context, VestuarioDb::class.java, "vestuario.db")

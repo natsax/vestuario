@@ -55,6 +55,8 @@ import com.natsax.vestuario.ui.agregar.AgregarPantalla
 import com.natsax.vestuario.ui.biblioteca.BibliotecaPantalla
 import com.natsax.vestuario.ui.biblioteca.BasicoPantalla
 import com.natsax.vestuario.data.Basicos
+import com.natsax.vestuario.ui.biblioteca.InspiracionPantalla
+import com.natsax.vestuario.ui.biblioteca.copiarFotoInspiracion
 import com.natsax.vestuario.ui.detalle.SugerenciasPantalla
 import com.natsax.vestuario.ui.outfit.OutfitPantalla
 import com.natsax.vestuario.ui.outfit.OutfitViewModel
@@ -132,6 +134,8 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
     val meses by app.preferencias.mesesOlvidada.collectAsStateWithLifecycle()
     val descartadas by app.preferencias.descartadas.collectAsStateWithLifecycle()
     val ocultos by app.preferencias.basicosOcultos.collectAsStateWithLifecycle()
+    val inspiraciones by app.closet.inspiraciones.collectAsStateWithLifecycle(emptyList())
+    val tipos by app.closet.tipos.collectAsStateWithLifecycle(Opciones.tipos)
     val olvidadas = app.closet.olvidadas(todas, meses)
     LaunchedEffect(abrir) {
         when (abrir) {
@@ -196,6 +200,16 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                         alBorrar = { o -> alcance.launch { app.closet.borrarOutfit(o.id) } },
                         alAbrirBasico = { id -> nav.navigate("basico/$id") },
                         ocultos = ocultos,
+                        inspiraciones = inspiraciones,
+                        alSubirInspiracion = { uri ->
+                            alcance.launch {
+                                runCatching {
+                                    val foto = copiarFotoInspiracion(app, uri)
+                                    app.closet.agregarInspiracion(foto, "Inspiración ${inspiraciones.size + 1}")
+                                }.onSuccess { id -> nav.navigate("inspiracion/$id") }
+                            }
+                        },
+                        alAbrirInspiracion = { id -> nav.navigate("inspiracion/$id") },
                     )
                 }
                 composable(Pestana.CALENDARIO.ruta) {
@@ -261,6 +275,22 @@ private fun Navegacion(app: VestuarioApp, abrir: String?, alAbrir: () -> Unit) {
                                 irA(Pestana.OUTFIT.ruta)
                             },
                             alAbrirBasico = { bid -> nav.navigate("basico/$bid") },
+                            alVolver = { nav.popBackStack() },
+                        )
+                    }
+                }
+                composable(
+                    "inspiracion/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { e ->
+                    val id = e.arguments?.getLong("id") ?: 0L
+                    inspiraciones.firstOrNull { it.id == id }?.let { ins ->
+                        InspiracionPantalla(
+                            inspiracion = ins, todas = todas, tipos = tipos, compras = compras, closet = app.closet,
+                            alArmar = { prendas ->
+                                outfitVm.cargarPrendas(prendas, todas)
+                                irA(Pestana.OUTFIT.ruta)
+                            },
                             alVolver = { nav.popBackStack() },
                         )
                     }
