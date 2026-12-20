@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -281,7 +280,6 @@ private fun DialogoGuardar(
     var estilo by remember { mutableStateOf(actual?.estilo ?: Outfit.estilosBase.first()) }
     var otro by remember { mutableStateOf("") }
     var estrellas by remember { mutableIntStateOf(actual?.estrellas ?: 0) }
-    var favorito by remember { mutableStateOf(actual?.favorito ?: false) }
     val estilos = (Outfit.estilosBase + estilosUsados + listOfNotNull(actual?.estilo)).filter { it.isNotBlank() }.distinct()
     val estiloFinal = otro.trim().ifEmpty { estilo }
 
@@ -320,21 +318,18 @@ private fun DialogoGuardar(
                 OutlinedTextField(value = otro, onValueChange = { otro = it }, label = { Text("Otro estilo") }, singleLine = true)
                 Text("Calificación", style = MaterialTheme.typography.labelLarge)
                 Estrellas(estrellas, alCambiar = { estrellas = it })
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Favorito", modifier = Modifier.weight(1f))
-                    Switch(checked = favorito, onCheckedChange = { favorito = it })
-                }
+                Text("Con 4 o 5 estrellas va a tus Favoritos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
         },
         confirmButton = {
-            TextButton(enabled = nombre.isNotBlank(), onClick = { alGuardar(nombre, estiloFinal, estrellas, favorito, false) }) {
+            TextButton(enabled = nombre.isNotBlank(), onClick = { alGuardar(nombre, estiloFinal, estrellas, estrellas >= 4, false) }) {
                 Text("Guardar")
             }
         },
         dismissButton = {
             Row {
                 if (actual != null) {
-                    TextButton(enabled = nombre.isNotBlank(), onClick = { alGuardar(nombre, estiloFinal, estrellas, favorito, true) }) {
+                    TextButton(enabled = nombre.isNotBlank(), onClick = { alGuardar(nombre, estiloFinal, estrellas, estrellas >= 4, true) }) {
                         Text("Como nuevo")
                     }
                 }

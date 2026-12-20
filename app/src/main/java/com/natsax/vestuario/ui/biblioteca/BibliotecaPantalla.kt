@@ -1,6 +1,12 @@
 package com.natsax.vestuario.ui.biblioteca
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +70,6 @@ fun BibliotecaPantalla(
 ) {
     var pestana by rememberSaveable { mutableStateOf(0) }
     var estilo by rememberSaveable { mutableStateOf<String?>(null) }
-    var mejores by rememberSaveable { mutableStateOf(false) }
     var favoritos by rememberSaveable { mutableStateOf(false) }
     var borrar by rememberSaveable { mutableStateOf<Long?>(null) }
     val porId = todas.associateBy { it.id }
@@ -93,12 +98,11 @@ fun BibliotecaPantalla(
             return@Scaffold
         }
         val visibles = outfits
-            .filter { (estilo == null || it.estilo == estilo) && (!favoritos || it.favorito) }
-            .let { l -> if (mejores) l.sortedByDescending { it.estrellas } else l }
+            .filter { (estilo == null || it.estilo == estilo) && (!favoritos || esFavorito(it)) }
+            .let { l -> if (favoritos) l.sortedByDescending { it.estrellas } else l }
 
         Column(Modifier.padding(margen).fillMaxSize()) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = mejores, onClick = { mejores = !mejores }, label = { Text("Mejores") }) }
                 item { FilterChip(selected = favoritos, onClick = { favoritos = !favoritos }, label = { Text("Favoritos") }) }
                 item { FilterChip(selected = estilo == null, onClick = { estilo = null }, label = { Text("Todos los estilos") }) }
                 items(outfits.map { it.estilo }.distinct().sorted()) { e ->
@@ -113,25 +117,15 @@ fun BibliotecaPantalla(
             ) {
                 items(visibles, key = { it.id }) { o ->
                     val prendas = o.idsPrendas.mapNotNull { porId[it] }
-                    Card(Modifier.clickable { alAbrir(o) }) {
-                        Lienzo(
-                            prendas = prendas,
-                            espalda = false,
-                            fondo = fondoAutomatico(prendas, colores),
-                            modifier = Modifier.fillMaxWidth().aspectRatio(PROPORCION_LIENZO),
-                        )
-                        Row(Modifier.padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (o.favorito) Icon(Icons.Default.Favorite, "Favorito", Modifier.size(16.dp), tint = Color(0xFFC8303A))
-                                    Text(o.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                Text(o.estilo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                                Estrellas(o.estrellas, tamano = 14.dp)
-                            }
-                            IconButton(onClick = { borrar = o.id }) { Icon(Icons.Default.Delete, contentDescription = "Borrar outfit") }
-                        }
-                    }
+                    TarjetaOutfit(
+                        alTocar = { alAbrir(o) },
+                        dibujo = { m -> Lienzo(prendas = prendas, espalda = false, fondo = fondoAutomatico(prendas, colores), modifier = m) },
+                        nombre = o.nombre,
+                        detalle = o.estilo,
+                        estrellas = o.estrellas,
+                        favorito = esFavorito(o),
+                        alBorrar = { borrar = o.id },
+                    )
                 }
             }
         }
@@ -168,15 +162,60 @@ private fun Basicos(todas: List<Prenda>, ocultos: Set<String>, modifier: Modifie
         ) {
             items(visibles, key = { it.id }) { b ->
                 val tienes = Coincidencias.buscar(b, todas, colores).count { it.prenda != null }
-                Card(Modifier.clickable { alAbrir(b.id) }) {
-                    IlustracionBasico(b, Modifier.fillMaxWidth().aspectRatio(PROPORCION_LIENZO))
-                    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        Text(b.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(b.coleccion, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                        Text("Tienes $tienes de ${b.piezas.size}", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+                TarjetaOutfit(
+                    alTocar = { alAbrir(b.id) },
+                    dibujo = { m -> IlustracionBasico(b, m) },
+                    nombre = b.nombre,
+                    detalle = "${b.coleccion} · tienes $tienes de ${b.piezas.size}",
+                )
             }
+        }
+    }
+}
+
+/** Favoritos = los marcados antes con corazón y los de 4 o 5 estrellas. */
+private fun esFavorito(o: Outfit) = o.favorito || o.estrellas >= 4
+
+/** Tarjeta con marco delgado y el nombre encima del dibujo, abajo. */
+@Composable
+fun TarjetaOutfit(
+    alTocar: () -> Unit,
+    dibujo: @Composable (Modifier) -> Unit,
+    nombre: String,
+    detalle: String,
+    estrellas: Int = 0,
+    favorito: Boolean = false,
+    alBorrar: (() -> Unit)? = null,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(PROPORCION_LIENZO)
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .clickable(onClick = alTocar),
+    ) {
+        dibujo(Modifier.fillMaxSize())
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC2A1A20))))
+                .padding(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (favorito) Icon(Icons.Default.Favorite, "Favorito", Modifier.size(14.dp).padding(end = 2.dp), tint = Color(0xFFE6B7C6))
+                Text(nombre, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(detalle, style = MaterialTheme.typography.labelSmall, color = Color(0xFFEDE4D9), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (estrellas > 0) Estrellas(estrellas, tamano = 12.dp)
+        }
+        if (alBorrar != null) {
+            IconButton(
+                onClick = alBorrar,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(32.dp)
+                    .background(Color(0x66000000), RoundedCornerShape(16.dp)),
+            ) { Icon(Icons.Default.Delete, contentDescription = "Borrar outfit", tint = Color.White, modifier = Modifier.size(18.dp)) }
         }
     }
 }
