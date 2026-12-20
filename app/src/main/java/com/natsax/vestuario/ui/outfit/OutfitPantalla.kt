@@ -66,6 +66,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.natsax.vestuario.data.Opciones
+import com.natsax.vestuario.data.NombresOutfit
+import androidx.compose.material3.AssistChip
 import com.natsax.vestuario.data.Outfit
 import com.natsax.vestuario.data.Prenda
 import com.natsax.vestuario.ui.comun.Estrellas
@@ -203,6 +205,7 @@ fun OutfitPantalla(
         DialogoGuardar(
             actual = vm.outfitActual,
             estilosUsados = outfits.map { it.estilo },
+            nombresUsados = outfits.map { it.nombre },
             alCerrar = { guardar = false },
             alGuardar = { nombre, estilo, estrellas, favorito, comoNuevo ->
                 vm.guardar(nombre, estilo, estrellas, favorito, comoNuevo, todas) {
@@ -255,10 +258,12 @@ private fun ElegirPrenda(prendas: List<Prenda>, alElegir: (Prenda) -> Unit) {
 private fun DialogoGuardar(
     actual: Outfit?,
     estilosUsados: List<String>,
+    nombresUsados: List<String>,
     alCerrar: () -> Unit,
     alGuardar: (nombre: String, estilo: String, estrellas: Int, favorito: Boolean, comoNuevo: Boolean) -> Unit,
 ) {
-    var nombre by remember { mutableStateOf(actual?.nombre ?: "") }
+    // Nombre sugerido automáticamente (flores, piedras, aromas…); se puede escribir otro
+    var nombre by remember { mutableStateOf(actual?.nombre ?: NombresOutfit.sugerir(nombresUsados)) }
     var estilo by remember { mutableStateOf(actual?.estilo ?: Outfit.estilosBase.first()) }
     var otro by remember { mutableStateOf("") }
     var estrellas by remember { mutableIntStateOf(actual?.estrellas ?: 0) }
@@ -271,7 +276,27 @@ private fun DialogoGuardar(
         title = { Text(if (actual != null) "Guardar cambios" else "Guardar outfit") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = nombre, onValueChange = { nombre = it }, label = { Text("Nombre") }, singleLine = true)
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { nombre = NombresOutfit.sugerir(nombresUsados, excepto = nombre) }) {
+                            Icon(Icons.Default.Casino, contentDescription = "Sugerir otro nombre")
+                        }
+                    },
+                    supportingText = { Text("Toca el dado para otra sugerencia, o escribe el tuyo.") },
+                )
+                val escrito = nombre.trim().lowercase()
+                if (escrito.isNotEmpty() && NombresOutfit.todos.none { it.lowercase() == escrito }) {
+                    val parecidos = NombresOutfit.todos.filter { it.lowercase().startsWith(escrito) }.take(6)
+                    if (parecidos.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            parecidos.forEach { n -> AssistChip(onClick = { nombre = n }, label = { Text(n) }) }
+                        }
+                    }
+                }
                 Text("Estilo", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     estilos.forEach { e ->
