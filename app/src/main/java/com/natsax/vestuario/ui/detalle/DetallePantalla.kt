@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.detalle
 
+import com.natsax.vestuario.data.conMayuscula
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -314,7 +315,7 @@ private fun Cuidados(prenda: Prenda, closet: Closet) {
         AlertDialog(
             onDismissRequest = { pedirNota = false },
             title = { Text("¿Qué hay que arreglar?") },
-            text = { OutlinedTextField(nota, { nota = it }, label = { Text("Ej. botón suelto, bastilla (opcional)") }) },
+            text = { OutlinedTextField(nota, { nota = it.conMayuscula() }, label = { Text("Ej. botón suelto, bastilla (opcional)") }) },
             confirmButton = {
                 TextButton(onClick = {
                     alcance.launch { closet.cambiarReparacion(prenda, true, nota) }

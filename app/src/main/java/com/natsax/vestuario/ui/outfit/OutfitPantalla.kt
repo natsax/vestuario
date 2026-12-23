@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.outfit
 
+import com.natsax.vestuario.data.conMayuscula
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -290,7 +291,7 @@ private fun DialogoGuardar(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = nombre,
-                    onValueChange = { nombre = it },
+                    onValueChange = { nombre = it.conMayuscula() },
                     label = { Text("Nombre") },
                     singleLine = true,
                     trailingIcon = {
@@ -315,7 +316,7 @@ private fun DialogoGuardar(
                         FilterChip(selected = otro.isBlank() && estilo == e, onClick = { estilo = e; otro = "" }, label = { Text(e) })
                     }
                 }
-                OutlinedTextField(value = otro, onValueChange = { otro = it }, label = { Text("Otro estilo") }, singleLine = true)
+                OutlinedTextField(value = otro, onValueChange = { otro = it.conMayuscula() }, label = { Text("Otro estilo") }, singleLine = true)
                 Text("Calificación", style = MaterialTheme.typography.labelLarge)
                 Estrellas(estrellas, alCambiar = { estrellas = it })
                 Text("Con 4 o 5 estrellas va a tus Favoritos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)

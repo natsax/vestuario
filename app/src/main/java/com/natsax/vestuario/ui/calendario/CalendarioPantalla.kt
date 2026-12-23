@@ -91,8 +91,25 @@ fun CalendarioPantalla(
     var mes by rememberSaveable { mutableLongStateOf(primerDiaDelMes(System.currentTimeMillis())) }
     var diaAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     val hoy = Fechas.inicioDelDia()
-    val diasConUso = usos.map { Fechas.inicioDelDia(it.fecha) }.toSet()
-    val diasAgendados = agenda.map { it.dia }.toSet()
+    val porId = remember(todas) { todas.associateBy { it.id } }
+    val outfitPorId = remember(outfits) { outfits.associateBy { it.id } }
+    // Lo que se ve en miniatura en cada día: primero lo agendado, si no, lo que usaste
+    val miniaturas: Map<Long, Pair<List<Prenda>, Int>> = remember(usos, agenda, porId, outfitPorId) {
+        val agendaPorDia = agenda.groupBy { it.dia }
+        val usosPorDia = usos.groupBy { Fechas.inicioDelDia(it.fecha) }
+        (agendaPorDia.keys + usosPorDia.keys).associateWith { dia ->
+            val ag = agendaPorDia[dia].orEmpty()
+            if (ag.isNotEmpty()) {
+                ag.first().idsPrendas.mapNotNull { porId[it] } to ag.size - 1
+            } else {
+                val us = usosPorDia[dia].orEmpty()
+                val conOutfit = us.map { it.outfitId }.filter { it != 0L }.distinct()
+                val prendas = conOutfit.firstOrNull()?.let { outfitPorId[it] }?.idsPrendas?.mapNotNull { porId[it] }
+                    ?: us.map { it.prendaId }.distinct().mapNotNull { porId[it] }
+                prendas to (conOutfit.size - 1).coerceAtLeast(0)
+            }
+        }
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Calendario") }) }) { margen ->
         Column(Modifier.padding(margen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
@@ -127,23 +144,42 @@ fun CalendarioPantalla(
             celdas.chunked(7).forEach { semana ->
                 Row(Modifier.fillMaxWidth()) {
                     semana.forEach { dia ->
-                        Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).aspectRatio(0.62f).padding(1.dp)) {
                             if (dia != null) {
                                 val esHoy = dia == hoy
+                                val mini = miniaturas[dia]
                                 Column(
-                                    Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
-                                        .then(if (esHoy) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier)
+                                    Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))
                                         .clickable { diaAbierto = dia },
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Text(
-                                        Calendar.getInstance().apply { timeInMillis = dia }.get(Calendar.DAY_OF_MONTH).toString(),
-                                        fontWeight = if (esHoy) FontWeight.Bold else null,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        if (dia in diasConUso) Punto(Color(0xFF4C8C4A))
-                                        if (dia in diasAgendados) Punto(MaterialTheme.colorScheme.primary)
+                                    Box(
+                                        Modifier.padding(top = 3.dp).size(22.dp).clip(CircleShape)
+                                            .then(if (esHoy) Modifier.background(MaterialTheme.colorScheme.primary) else Modifier),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            Calendar.getInstance().apply { timeInMillis = dia }.get(Calendar.DAY_OF_MONTH).toString(),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (esHoy) FontWeight.Bold else null,
+                                            color = if (esHoy) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                    if (mini != null && mini.first.isNotEmpty()) {
+                                        Box(Modifier.fillMaxWidth().weight(1f).padding(2.dp)) {
+                                            Lienzo(
+                                                prendas = mini.first,
+                                                espalda = false,
+                                                fondo = null,
+                                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)),
+                                            )
+                                            if (mini.second > 0) Text(
+                                                "+${mini.second}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.align(Alignment.BottomEnd).padding(1.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -153,12 +189,8 @@ fun CalendarioPantalla(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Punto(Color(0xFF4C8C4A)); Text("  Lo que usaste    ", style = MaterialTheme.typography.labelSmall)
-                Punto(MaterialTheme.colorScheme.primary); Text("  Outfit agendado", style = MaterialTheme.typography.labelSmall)
-            }
             Text(
-                "Toca un día para ver lo que usaste o agendar un outfit. El día que tengas uno agendado te llega un recordatorio a las 8 de la mañana.",
+                "En cada día ves en miniatura el outfit agendado o lo que usaste. Toca un día para ver el detalle o agendar un outfit. El día que tengas uno agendado te llega un recordatorio a las 8 de la mañana.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.padding(vertical = 8.dp),

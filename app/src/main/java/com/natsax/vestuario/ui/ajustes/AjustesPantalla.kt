@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.ajustes
 
+import com.natsax.vestuario.data.conMayuscula
 import com.natsax.vestuario.data.Etiquetas
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -387,7 +388,7 @@ private fun DialogoTipo(
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = {
-                        nombre = it
+                        nombre = it.conMayuscula()
                         if (!prefijoTocado) prefijo = prefijoSugerido(it, prefijosUsados)
                     },
                     label = { Text("Nombre, por ejemplo Kimono") },
@@ -433,7 +434,7 @@ private fun DialogoColor(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = nombre,
-                    onValueChange = { nombre = it },
+                    onValueChange = { nombre = it.conMayuscula() },
                     label = { Text("Nombre, por ejemplo Durazno") },
                     singleLine = true,
                 )

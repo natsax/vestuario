@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.comun
 
+import com.natsax.vestuario.data.conMayuscula
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -113,7 +114,7 @@ fun FichaFormulario(
                 OutlinedTextField(
                     value = texto,
                     onValueChange = { nuevo ->
-                        val lista = datos.etiquetas.toMutableList().also { it[i] = nuevo.replace(",", "") }
+                        val lista = datos.etiquetas.toMutableList().also { it[i] = nuevo.replace(",", "").conMayuscula() }
                         onCambio(datos.copy(etiquetas = lista))
                     },
                     label = { Text("Etiqueta ${i + 1}") },

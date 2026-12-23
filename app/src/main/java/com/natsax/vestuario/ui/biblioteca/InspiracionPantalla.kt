@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.biblioteca
 
+import com.natsax.vestuario.data.conMayuscula
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -213,7 +214,7 @@ fun InspiracionPantalla(
         AlertDialog(
             onDismissRequest = { renombrar = false },
             title = { Text("Nombre de la inspiración") },
-            text = { OutlinedTextField(nombre, { nombre = it }, singleLine = true) },
+            text = { OutlinedTextField(nombre, { nombre = it.conMayuscula() }, singleLine = true) },
             confirmButton = {
                 TextButton(enabled = nombre.isNotBlank(), onClick = {
                     alcance.launch { closet.actualizarInspiracion(inspiracion.copy(nombre = nombre.trim())) }

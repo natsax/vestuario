@@ -13,8 +13,8 @@ android {
         applicationId = "com.natsax.vestuario"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.7"
+        versionCode = 20
+        versionName = "0.8"
     }
 
     // Llave fija para las versiones de prueba: así cada APK nuevo se instala

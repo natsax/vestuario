@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.listas
 
+import com.natsax.vestuario.data.conMayuscula
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,8 +111,8 @@ fun ListasPantalla(
             title = { Text("Agregar a compras") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(texto, { texto = it }, label = { Text("¿Qué te falta? Ej. blazer beige") }, singleLine = true)
-                    OutlinedTextField(nota, { nota = it }, label = { Text("Nota (opcional): talla, precio máximo…") })
+                    OutlinedTextField(texto, { texto = it.conMayuscula() }, label = { Text("¿Qué te falta? Ej. blazer beige") }, singleLine = true)
+                    OutlinedTextField(nota, { nota = it.conMayuscula() }, label = { Text("Nota (opcional): talla, precio máximo…") })
                 }
             },
             confirmButton = {

@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.closet
 
+import com.natsax.vestuario.data.conMayuscula
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,7 +125,7 @@ fun ClosetPantalla(
         Column(Modifier.padding(margen).fillMaxSize()) {
             OutlinedTextField(
                 value = busqueda,
-                onValueChange = { busqueda = it; if (it.isBlank()) consulta = "" },
+                onValueChange = { busqueda = it.conMayuscula(); if (it.isBlank()) consulta = "" },
                 trailingIcon = {
                     // La lupa acepta lo que se ve en gris y busca
                     IconButton(onClick = { buscar(busqueda + (fantasma ?: "")) }) {

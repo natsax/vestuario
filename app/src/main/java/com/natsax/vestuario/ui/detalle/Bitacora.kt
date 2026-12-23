@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.detalle
 
+import com.natsax.vestuario.data.conMayuscula
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,7 +91,7 @@ fun BitacoraPrenda(prenda: Prenda, closet: Closet, alAbrirOutfit: (Outfit) -> Un
             if (prenda.necesitaReparacion) {
                 OutlinedTextField(
                     value = reparacion,
-                    onValueChange = { reparacion = it },
+                    onValueChange = { reparacion = it.conMayuscula() },
                     label = { Text("¿Qué le falta? Botón, costura, tintorería…") },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -112,7 +113,7 @@ fun BitacoraPrenda(prenda: Prenda, closet: Closet, alAbrirOutfit: (Outfit) -> Un
             Text("Observaciones", style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(
                 value = nota,
-                onValueChange = { nota = it },
+                onValueChange = { nota = it.conMayuscula() },
                 label = { Text("Por ejemplo: se arruga mucho") },
                 modifier = Modifier.fillMaxWidth(),
             )

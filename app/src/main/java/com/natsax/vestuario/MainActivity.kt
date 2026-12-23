@@ -1,5 +1,6 @@
 package com.natsax.vestuario
 
+import androidx.lifecycle.lifecycleScope
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -84,6 +85,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as VestuarioApp
         abrir.value = intent?.getStringExtra(Avisos.EXTRA_ABRIR)
+        if (!app.preferencias.mayusculasListas) {
+            lifecycleScope.launch { app.closet.ponerMayusculas(); app.preferencias.mayusculasListas = true }
+        }
         if (Build.VERSION.SDK_INT >= 33 && !app.preferencias.pidioPermisoAvisos) {
             app.preferencias.pidioPermisoAvisos = true
             pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)

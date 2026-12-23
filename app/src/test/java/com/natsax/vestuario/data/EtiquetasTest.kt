@@ -38,4 +38,11 @@ class EtiquetasTest {
         assertEquals(listOf("clásico"), Etiquetas.predecir("clasi", vocab))
         assertTrue(Etiquetas.predecir("negro ", vocab).isEmpty())
     }
+
+    @Test
+    fun mayusculaInicial() {
+        assertEquals("Clásico", "clásico".conMayuscula())
+        assertEquals("Blazer beige", "blazer beige".conMayuscula())
+        assertEquals("Clásico,Oficina", etiquetasConMayuscula("clásico, oficina,Clásico"))
+    }
 }

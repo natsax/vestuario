@@ -53,6 +53,11 @@ class Preferencias(context: Context) {
         get() = prefs.getLong(ULTIMO_AVISO, 0)
         set(v) = prefs.edit().putLong(ULTIMO_AVISO, v).apply()
 
+    /** Ya se pusieron mayúsculas a lo guardado antes de la 0.8. */
+    var mayusculasListas: Boolean
+        get() = prefs.getBoolean("mayusculas_v1", false)
+        set(v) = prefs.edit().putBoolean("mayusculas_v1", v).apply()
+
     var pidioPermisoAvisos: Boolean
         get() = prefs.getBoolean(PERMISO, false)
         set(v) = prefs.edit().putBoolean(PERMISO, v).apply()

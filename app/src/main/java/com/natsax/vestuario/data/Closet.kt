@@ -28,7 +28,7 @@ class Closet(
 
     /** Devuelve un mensaje si no se pudo agregar. */
     suspend fun agregarTipo(nombre: String, prefijo: String, capa: String): String? {
-        val n = nombre.trim()
+        val n = nombre.trim().conMayuscula()
         val p = prefijo.trim().uppercase()
         val actuales = tipos.first()
         return when {
@@ -41,7 +41,7 @@ class Closet(
     }
 
     suspend fun agregarColor(nombre: String, argb: Long): String? {
-        val n = nombre.trim()
+        val n = nombre.trim().conMayuscula()
         return when {
             n.isEmpty() -> "Escribe el nombre del color."
             colores.first().any { it.nombre.equals(n, ignoreCase = true) } -> "Ya existe un color con ese nombre."
@@ -92,9 +92,33 @@ class Closet(
         return n
     }
 
-    suspend fun guardarNueva(prenda: Prenda): Long = dao.insertar(prenda)
+    suspend fun guardarNueva(prenda: Prenda): Long = dao.insertar(prenda.copy(etiquetas = etiquetasConMayuscula(prenda.etiquetas)))
 
-    suspend fun actualizar(prenda: Prenda) = dao.actualizar(prenda)
+    suspend fun actualizar(prenda: Prenda) = dao.actualizar(prenda.copy(etiquetas = etiquetasConMayuscula(prenda.etiquetas)))
+
+    /**
+     * Una sola vez: pone mayúscula inicial a lo que ya estaba guardado (etiquetas, tipos y colores
+     * propios, outfits, compras, inspiraciones y notas) sin crear repetidos.
+     */
+    suspend fun ponerMayusculas() {
+        catalogo.listaTipos().filter { it.nombre.conMayuscula() != it.nombre }.forEach { catalogo.renombrarTipo(it.nombre, it.nombre.conMayuscula()) }
+        catalogo.listaColores().filter { it.nombre.conMayuscula() != it.nombre }.forEach { catalogo.renombrarColor(it.nombre, it.nombre.conMayuscula()) }
+        dao.lista().forEach { p ->
+            val e = etiquetasConMayuscula(p.etiquetas)
+            if (e != p.etiquetas) dao.actualizar(p.copy(etiquetas = e))
+        }
+        bitacora.listaOutfits().forEach { o ->
+            val n = o.copy(nombre = o.nombre.conMayuscula(), estilo = o.estilo.conMayuscula())
+            if (n != o) bitacora.actualizarOutfit(n)
+        }
+        bitacora.listaInspiraciones().forEach { i ->
+            if (i.nombre.conMayuscula() != i.nombre) bitacora.actualizarInspiracion(i.copy(nombre = i.nombre.conMayuscula()))
+        }
+        listas.listaCompras().forEach { c ->
+            val n = c.copy(texto = c.texto.conMayuscula(), nota = c.nota.conMayuscula())
+            if (n != c) listas.actualizarCompra(n)
+        }
+    }
 
     // Bitácora
 
@@ -102,7 +126,7 @@ class Closet(
 
     suspend fun agregarObservacion(prendaId: Long, texto: String) {
         if (texto.isBlank()) return
-        bitacora.agregarObservacion(Observacion(prendaId = prendaId, fecha = System.currentTimeMillis(), texto = texto.trim()))
+        bitacora.agregarObservacion(Observacion(prendaId = prendaId, fecha = System.currentTimeMillis(), texto = texto.trim().conMayuscula()))
     }
 
     suspend fun borrarObservacion(id: Long) = bitacora.borrarObservacion(id)
@@ -158,7 +182,7 @@ class Closet(
 
     suspend fun agregarCompra(texto: String, nota: String, origen: String = Compra.ORIGEN_MANO) {
         if (texto.isBlank()) return
-        listas.agregarCompra(Compra(texto = texto.trim(), nota = nota.trim(), origen = origen, fecha = System.currentTimeMillis()))
+        listas.agregarCompra(Compra(texto = texto.trim().conMayuscula(), nota = nota.trim().conMayuscula(), origen = origen, fecha = System.currentTimeMillis()))
     }
 
     suspend fun marcarComprada(c: Compra, comprada: Boolean) = listas.actualizarCompra(c.copy(comprada = comprada))
@@ -208,7 +232,9 @@ class Closet(
     val outfits = bitacora.outfits()
 
     suspend fun guardarOutfit(outfit: Outfit): Long =
-        if (outfit.id == 0L) bitacora.agregarOutfit(outfit) else { bitacora.actualizarOutfit(outfit); outfit.id }
+        outfit.copy(nombre = outfit.nombre.trim().conMayuscula(), estilo = outfit.estilo.trim().conMayuscula()).let { o ->
+            if (o.id == 0L) bitacora.agregarOutfit(o) else { bitacora.actualizarOutfit(o); o.id }
+        }
 
     suspend fun borrarOutfit(id: Long) = bitacora.borrarOutfit(id)
 
@@ -218,7 +244,7 @@ class Closet(
 
     /** Copia la foto a la app y crea la inspiración. Devuelve su id. */
     suspend fun agregarInspiracion(foto: File, nombre: String): Long =
-        bitacora.agregarInspiracion(Inspiracion(nombre = nombre, foto = foto.absolutePath, fecha = System.currentTimeMillis()))
+        bitacora.agregarInspiracion(Inspiracion(nombre = nombre.conMayuscula(), foto = foto.absolutePath, fecha = System.currentTimeMillis()))
 
     suspend fun actualizarInspiracion(i: Inspiracion) = bitacora.actualizarInspiracion(i)
 
