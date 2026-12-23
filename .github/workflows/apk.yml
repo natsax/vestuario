@@ -1,0 +1,39 @@
+name: Compilar APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar APK de prueba
+        run: ./gradlew assembleDebug --stacktrace
+      - name: Probar que las actualizaciones conservan los datos
+        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Guardar el APK para descargarlo
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vestuario-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+      - name: Hoja de básicos en texto
+        if: always()
+        run: |
+          if [ -f app/build/basicos/hoja.png ]; then echo "HOJA-INICIO"; base64 -w0 app/build/basicos/hoja.png; echo; echo "HOJA-FIN"; fi
+      - name: Guardar dibujos de los básicos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Basicos-PNG
+          path: app/build/basicos/
+          retention-days: 7
+          if-no-files-found: ignore
