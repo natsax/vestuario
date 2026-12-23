@@ -1,5 +1,6 @@
 package com.natsax.vestuario.ui.outfit
 
+import androidx.compose.foundation.background
 import com.natsax.vestuario.R
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
@@ -161,7 +162,7 @@ private fun rectEnPantalla(l: Lugar, w: Float, h: Float): Rect {
 fun Lienzo(
     prendas: List<Prenda>,
     espalda: Boolean,
-    fondo: Fondo,
+    fondo: Fondo?,
     modifier: Modifier = Modifier,
     seleccion: Long? = null,
     interactivo: Boolean = false,
@@ -195,7 +196,9 @@ fun Lienzo(
         }
 
         Box(Modifier.fillMaxSize().then(gestos)) {
-            DibujoFondo(fondo, Modifier.fillMaxSize())
+            // Sin fondo elegido (miniaturas de la biblioteca): blanco liso
+            if (fondo == null) Box(Modifier.fillMaxSize().background(Color.White))
+            else DibujoFondo(fondo, Modifier.fillMaxSize())
             if (prendas.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { vacio() }
             lugares.forEach { l ->
                 val c = l.caja

@@ -44,27 +44,10 @@ fun Proximamente(icono: ImageVector, titulo: String, texto: String) {
     }
 }
 
-/** Fondo de cuadritos suaves para que se note lo que quedó sin fondo. */
+/** Fondo blanco detrás de las prendas recortadas (el recorte sigue transparente). */
 @Composable
 fun FondoCuadritos(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val lado = 12.dp.toPx()
-            val claro = Color(0xFFF7F2EE)
-            val oscuro = Color(0xFFEDE5DF)
-            drawRect(claro)
-            var y = 0f
-            var fila = 0
-            while (y < size.height) {
-                var x = if (fila % 2 == 0) 0f else lado
-                while (x < size.width) {
-                    drawRect(oscuro, Offset(x, y), Size(lado, lado))
-                    x += lado * 2
-                }
-                y += lado
-                fila++
-            }
-        }
+    Box(modifier.background(Color.White), contentAlignment = Alignment.Center) {
         contenido()
     }
 }

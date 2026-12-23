@@ -1,5 +1,18 @@
 package com.natsax.vestuario.ui.biblioteca
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import com.natsax.vestuario.ui.comun.FilaGrupo
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -85,15 +98,26 @@ fun BibliotecaPantalla(
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) alSubirInspiracion(uri)
     }
-    var estilo by rememberSaveable { mutableStateOf<String?>(null) }
+    var estilosElegidos by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var coleccionesElegidas by rememberSaveable { mutableStateOf(listOf<String>()) }
     var favoritos by rememberSaveable { mutableStateOf(false) }
+    var verFiltros by rememberSaveable { mutableStateOf(false) }
     var borrar by rememberSaveable { mutableStateOf<Long?>(null) }
     val porId = todas.associateBy { it.id }
     val colores = LocalColores.current
 
     Scaffold(topBar = {
         Column {
-            TopAppBar(title = { Text("Biblioteca") })
+            TopAppBar(title = { Text("Biblioteca") }, actions = {
+                if (pestana != 2) {
+                    val activos = if (pestana == 0) estilosElegidos.size + (if (favoritos) 1 else 0) else coleccionesElegidas.size
+                    IconButton(onClick = { verFiltros = true }) {
+                        BadgedBox(badge = { if (activos > 0) Badge { Text("$activos") } }) {
+                            Icon(Icons.Default.FilterList, contentDescription = "Filtros")
+                        }
+                    }
+                }
+            })
             TabRow(selectedTabIndex = pestana) {
                 Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Mis outfits") })
                 Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Básicos") })
@@ -114,7 +138,7 @@ fun BibliotecaPantalla(
             return@Scaffold
         }
         if (pestana == 1) {
-            Basicos(todas, ocultos, Modifier.padding(margen), alAbrirBasico)
+            Basicos(todas, ocultos, coleccionesElegidas, Modifier.padding(margen), alAbrirBasico)
             return@Scaffold
         }
         if (outfits.isEmpty()) {
@@ -126,37 +150,47 @@ fun BibliotecaPantalla(
             }
             return@Scaffold
         }
-        val visibles = outfits
-            .filter { (estilo == null || it.estilo == estilo) && (!favoritos || esFavorito(it)) }
-            .let { l -> if (favoritos) l.sortedByDescending { it.estrellas } else l }
+        // Una fila por estilo (y arriba la de Favoritos), con miniaturas sobre blanco
+        val filtrados = outfits.filter { o ->
+            (estilosElegidos.isEmpty() || o.estilo.ifBlank { "Sin estilo" } in estilosElegidos) && (!favoritos || esFavorito(o))
+        }
+        val favoritosLista = if (favoritos) emptyList() else filtrados.filter { esFavorito(it) }.sortedByDescending { it.estrellas }
+        val porEstilo = filtrados.groupBy { it.estilo.ifBlank { "Sin estilo" } }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        LazyColumn(Modifier.padding(margen).fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+            if (favoritosLista.isNotEmpty()) item(key = "favoritos") {
+                FilaGrupo("Favoritos", favoritosLista, llave = { it.id }) { o ->
+                    MiniOutfit(o, porId, alTocar = { alAbrir(o) }, alBorrar = { borrar = o.id })
+                }
+            }
+            porEstilo.forEach { (e, lista) ->
+                item(key = "estilo-$e") {
+                    FilaGrupo(e, lista, llave = { it.id }) { o ->
+                        MiniOutfit(o, porId, alTocar = { alAbrir(o) }, alBorrar = { borrar = o.id })
+                    }
+                }
+            }
+        }
+    }
 
-        Column(Modifier.padding(margen).fillMaxSize()) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = favoritos, onClick = { favoritos = !favoritos }, label = { Text("Favoritos") }) }
-                item { FilterChip(selected = estilo == null, onClick = { estilo = null }, label = { Text("Todos los estilos") }) }
-                items(outfits.map { it.estilo }.distinct().sorted()) { e ->
-                    FilterChip(selected = estilo == e, onClick = { estilo = if (estilo == e) null else e }, label = { Text(e) })
-                }
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(150.dp),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(visibles, key = { it.id }) { o ->
-                    val prendas = o.idsPrendas.mapNotNull { porId[it] }
-                    TarjetaOutfit(
-                        alTocar = { alAbrir(o) },
-                        dibujo = { m -> Lienzo(prendas = prendas, espalda = false, fondo = fondoAutomatico(prendas, colores), modifier = m) },
-                        nombre = o.nombre,
-                        detalle = o.estilo,
-                        estrellas = o.estrellas,
-                        favorito = esFavorito(o),
-                        alBorrar = { borrar = o.id },
-                    )
-                }
-            }
+    if (verFiltros) {
+        if (pestana == 0) {
+            DialogoFiltros(
+                opciones = outfits.map { it.estilo.ifBlank { "Sin estilo" } }.distinct().sortedBy { it.lowercase() },
+                titulo = "Estilos",
+                elegidas = estilosElegidos,
+                favoritos = favoritos,
+                alAplicar = { e, f -> estilosElegidos = e; favoritos = f; verFiltros = false },
+                alCerrar = { verFiltros = false },
+            )
+        } else {
+            DialogoFiltros(
+                opciones = com.natsax.vestuario.data.Basicos.colecciones,
+                titulo = "Colecciones",
+                elegidas = coleccionesElegidas,
+                favoritos = null,
+                alAplicar = { e, _ -> coleccionesElegidas = e; verFiltros = false },
+                alCerrar = { verFiltros = false },
+            )
         }
     }
 
@@ -172,17 +206,10 @@ fun BibliotecaPantalla(
 }
 
 @Composable
-private fun Basicos(todas: List<Prenda>, ocultos: Set<String>, modifier: Modifier, alAbrir: (String) -> Unit) {
-    var coleccion by rememberSaveable { mutableStateOf<String?>(null) }
+private fun Basicos(todas: List<Prenda>, ocultos: Set<String>, colecciones: List<String>, modifier: Modifier, alAbrir: (String) -> Unit) {
     val colores = LocalColores.current
-    val visibles = com.natsax.vestuario.data.Basicos.todos.filter { (coleccion == null || it.coleccion == coleccion) && it.id !in ocultos }
+    val visibles = com.natsax.vestuario.data.Basicos.todos.filter { (colecciones.isEmpty() || it.coleccion in colecciones) && it.id !in ocultos }
     Column(modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { FilterChip(selected = coleccion == null, onClick = { coleccion = null }, label = { Text("Todas") }) }
-            items(com.natsax.vestuario.data.Basicos.colecciones) { c ->
-                FilterChip(selected = coleccion == c, onClick = { coleccion = if (coleccion == c) null else c }, label = { Text(c) })
-            }
-        }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             contentPadding = PaddingValues(16.dp),
@@ -198,6 +225,25 @@ private fun Basicos(todas: List<Prenda>, ocultos: Set<String>, modifier: Modifie
                     detalle = "${b.coleccion} · tienes $tienes de ${b.piezas.size}",
                 )
             }
+        }
+    }
+}
+
+/** Miniatura de un outfit sobre blanco; dejar presionado para borrarlo. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MiniOutfit(o: Outfit, porId: Map<Long, Prenda>, alTocar: () -> Unit, alBorrar: () -> Unit) {
+    val prendas = o.idsPrendas.mapNotNull { porId[it] }
+    Column(Modifier.width(110.dp).combinedClickable(onClick = alTocar, onLongClick = alBorrar)) {
+        Lienzo(
+            prendas = prendas,
+            espalda = false,
+            fondo = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(PROPORCION_LIENZO).clip(RoundedCornerShape(10.dp)),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            if (esFavorito(o)) Icon(Icons.Default.Favorite, "Favorito", Modifier.size(12.dp).padding(end = 2.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(o.nombre, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -279,4 +325,44 @@ private fun Inspiraciones(lista: List<Inspiracion>, todas: List<Prenda>, modifie
             )
         }
     }
+}
+
+/** Ventana del ícono de filtros: elegir qué grupos mostrar (varios a la vez) y, en Mis outfits, solo favoritos. */
+@Composable
+private fun DialogoFiltros(
+    opciones: List<String>,
+    titulo: String,
+    elegidas: List<String>,
+    favoritos: Boolean?,
+    alAplicar: (List<String>, Boolean) -> Unit,
+    alCerrar: () -> Unit,
+) {
+    var marcadas by remember { mutableStateOf(elegidas.toSet()) }
+    var soloFav by remember { mutableStateOf(favoritos == true) }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text("¿Qué quieres ver?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (favoritos != null) {
+                    Row(Modifier.fillMaxWidth().clickable { soloFav = !soloFav }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = soloFav, onCheckedChange = { soloFav = it })
+                        Text("Solo favoritos (4 y 5 estrellas)")
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                }
+                Text(titulo, style = MaterialTheme.typography.labelLarge)
+                Text("Si no marcas ninguno, se ven todos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                opciones.forEach { o ->
+                    val si = o in marcadas
+                    Row(Modifier.fillMaxWidth().clickable { marcadas = if (si) marcadas - o else marcadas + o }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = si, onCheckedChange = { marcadas = if (si) marcadas - o else marcadas + o })
+                        Text(o)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { alAplicar(opciones.filter { it in marcadas }, soloFav) }) { Text("Mostrar") } },
+        dismissButton = { TextButton(onClick = { alAplicar(emptyList(), false) }) { Text("Ver todos") } },
+    )
 }

@@ -43,6 +43,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.natsax.vestuario.data.Etiquetas
+import com.natsax.vestuario.data.Opciones
+import com.natsax.vestuario.ui.comun.FilaGrupo
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
 import com.natsax.vestuario.data.Prenda
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -150,24 +154,25 @@ fun ClosetPantalla(
                 color = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(110.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(visibles, key = { it.id }) { prenda ->
-                    TarjetaPrenda(prenda) { alAbrir(prenda.id) }
+            val porCategoria = visibles.groupBy { Opciones.categoriaDe(it.capa) }
+            LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
+                CATEGORIAS.forEach { cat ->
+                    val lista = porCategoria[cat].orEmpty()
+                    if (lista.isNotEmpty()) item(key = cat) {
+                        FilaGrupo(cat, lista, llave = { it.id }) { prenda -> TarjetaPrenda(prenda) { alAbrir(prenda.id) } }
+                    }
                 }
             }
         }
     }
 }
 
+private val CATEGORIAS = listOf("Tops", "Bottoms", "Zapatos", "Accesorios")
+
 @Composable
 private fun TarjetaPrenda(prenda: Prenda, alTocar: () -> Unit) {
-    Card(Modifier.clickable(onClick = alTocar)) {
-        FondoCuadritos(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))) {
+    Column(Modifier.width(96.dp).clickable(onClick = alTocar)) {
+        FondoCuadritos(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp))) {
             AsyncImage(
                 model = File(prenda.fotoFrente),
                 contentDescription = prenda.clave,
@@ -176,15 +181,15 @@ private fun TarjetaPrenda(prenda: Prenda, alTocar: () -> Unit) {
             )
         }
         Row(
-            Modifier.fillMaxWidth().padding(8.dp),
+            Modifier.fillMaxWidth().padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             MuestraColor(prenda.color)
-            Text(prenda.clave, style = MaterialTheme.typography.labelLarge)
-            if (prenda.necesitaReparacion) Text("· reparar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-            if (prenda.enTintoreria) Text("· tintorería", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+            Text(prenda.clave, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
+        if (prenda.necesitaReparacion) Text("reparar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+        if (prenda.enTintoreria) Text("tintorería", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
     }
 }
 
