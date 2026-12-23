@@ -85,6 +85,36 @@ object Etiquetas {
         }
     }
 
+    /** Palabras que tienen sus prendas (categoría, tipo, color, clima, etiqueta, estado) para autocompletar. */
+    fun vocabulario(prendas: List<Prenda>): List<String> {
+        val etiquetas = grupos(enOrden(prendas.sortedWith(compareBy({ it.fechaRegistro }, { it.id })).map { it.etiquetas }))
+            .map { it.first() }
+        val resto = prendas.flatMap { p -> listOf(Opciones.categoriaDe(p.capa), p.tipo, p.color, p.estado) + p.listaClimas }
+        // Las más frecuentes primero
+        val frecuentes = resto.filter { it.isNotBlank() }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.map { it.key }
+        return (frecuentes + etiquetas).distinctBy { normalizar(it) }
+    }
+
+    /**
+     * Predicciones para lo que se está escribiendo: el texto completo ya terminado.
+     * Completa las últimas palabras (sirve también para "Cuello de tor…").
+     */
+    fun predecir(texto: String, vocabulario: List<String>, max: Int = 6): List<String> {
+        if (texto.isBlank() || texto.last() == ' ') return emptyList()
+        val palabras = texto.split(" ")
+        for (k in palabras.size downTo 1) {
+            val antes = palabras.dropLast(k).joinToString(" ")
+            val pedazo = normalizar(palabras.takeLast(k).joinToString(" "))
+            if (pedazo.isEmpty()) continue
+            val opciones = vocabulario.filter { val n = normalizar(it); n.startsWith(pedazo) && n != pedazo }
+            if (opciones.isNotEmpty()) {
+                return opciones.take(max).map { if (antes.isEmpty()) it else "$antes $it" }
+            }
+        }
+        return emptyList()
+    }
+
     /** Sugerencias mientras se escribe: una por grupo, la más antigua, primero las que empiezan igual. */
     fun sugerir(escrito: String, enOrden: List<String>, yaPuestas: List<String>, max: Int = 8): List<String> {
         val n = normalizar(escrito)

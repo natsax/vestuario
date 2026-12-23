@@ -28,4 +28,14 @@ class EtiquetasTest {
         assertFalse(Etiquetas.parecidas("rosa", "rojo"))
         assertTrue(Etiquetas.parecidas("Elegante", "elegantes"))
     }
+
+    @Test
+    fun prediceLaPalabraQueSeEscribe() {
+        val vocab = listOf("Negro", "Blusa", "Cuello de tortuga", "clásico")
+        assertEquals(listOf("Negro"), Etiquetas.predecir("neg", vocab))
+        assertEquals(listOf("blusa Negro"), Etiquetas.predecir("blusa ne", vocab))
+        assertEquals(listOf("Cuello de tortuga"), Etiquetas.predecir("cuello de t", vocab))
+        assertEquals(listOf("clásico"), Etiquetas.predecir("clasi", vocab))
+        assertTrue(Etiquetas.predecir("negro ", vocab).isEmpty())
+    }
 }

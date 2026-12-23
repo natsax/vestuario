@@ -48,6 +48,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import com.natsax.vestuario.ui.comun.FondoCuadritos
 import com.natsax.vestuario.ui.comun.MuestraColor
 import com.natsax.vestuario.ui.comun.Proximamente
@@ -66,7 +76,14 @@ fun ClosetPantalla(
     var busqueda by rememberSaveable { mutableStateOf("") }
     var consulta by rememberSaveable { mutableStateOf("") }
     val teclado = LocalSoftwareKeyboardController.current
-    fun buscar() { consulta = busqueda; teclado?.hide() }
+    val vocabulario = remember(prendas) { Etiquetas.vocabulario(prendas) }
+    val predicciones = remember(busqueda, vocabulario) { Etiquetas.predecir(busqueda, vocabulario) }
+    // El texto que falta, en gris dentro de la línea (como autocompletar)
+    val fantasma = predicciones.firstOrNull()?.let { p ->
+        if (p.length > busqueda.length && Etiquetas.normalizar(p.take(busqueda.length)) == Etiquetas.normalizar(busqueda))
+            p.drop(busqueda.length) else null
+    }
+    fun buscar(texto: String = busqueda) { busqueda = texto; consulta = texto; teclado?.hide() }
 
     val visibles = Etiquetas.buscar(prendas, consulta)
 
@@ -105,14 +122,28 @@ fun ClosetPantalla(
                 value = busqueda,
                 onValueChange = { busqueda = it; if (it.isBlank()) consulta = "" },
                 trailingIcon = {
-                    IconButton(onClick = { buscar() }) { Icon(Icons.Default.Search, contentDescription = "Buscar") }
+                    // La lupa acepta lo que se ve en gris y busca
+                    IconButton(onClick = { buscar(busqueda + (fantasma ?: "")) }) {
+                        Icon(Icons.Default.Search, contentDescription = "Buscar")
+                    }
                 },
+                visualTransformation = TextoFantasma(fantasma, MaterialTheme.colorScheme.outline),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { buscar() }),
+                keyboardActions = KeyboardActions(onSearch = { buscar(busqueda + (fantasma ?: "")) }),
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            if (predicciones.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(predicciones) { p ->
+                        SuggestionChip(onClick = { buscar(p) }, label = { Text(p) })
+                    }
+                }
+            }
             Text(
                 "${visibles.size} de ${prendas.size} prendas",
                 style = MaterialTheme.typography.labelMedium,
@@ -155,4 +186,23 @@ private fun TarjetaPrenda(prenda: Prenda, alTocar: () -> Unit) {
             if (prenda.enTintoreria) Text("· tintorería", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
     }
+}
+
+/** Muestra en gris, después del cursor, el resto de la palabra predicha. */
+private class TextoFantasma(private val resto: String?, private val color: Color) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (resto.isNullOrEmpty()) return TransformedText(text, OffsetMapping.Identity)
+        val largo = text.length
+        val nuevo = buildAnnotatedString {
+            append(text)
+            withStyle(SpanStyle(color = color)) { append(resto) }
+        }
+        return TransformedText(nuevo, object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset
+            override fun transformedToOriginal(offset: Int) = offset.coerceAtMost(largo)
+        })
+    }
+
+    override fun equals(other: Any?) = other is TextoFantasma && other.resto == resto && other.color == color
+    override fun hashCode() = resto.hashCode() * 31 + color.hashCode()
 }
