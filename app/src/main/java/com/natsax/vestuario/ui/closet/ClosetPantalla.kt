@@ -42,7 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.natsax.vestuario.data.Etiquetas
 import com.natsax.vestuario.data.Prenda
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import com.natsax.vestuario.ui.comun.FondoCuadritos
 import com.natsax.vestuario.ui.comun.MuestraColor
 import com.natsax.vestuario.ui.comun.Proximamente
@@ -58,13 +63,12 @@ fun ClosetPantalla(
 ) {
     // Las prendas en Limpieza o que ya salieron se ven en Listas › Limpieza
     val prendas = todas.filter { it.activa }
-    var tipo by rememberSaveable { mutableStateOf<String?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val teclado = LocalSoftwareKeyboardController.current
+    fun buscar() { consulta = busqueda; teclado?.hide() }
 
-    val visibles = prendas.filter { p ->
-        (tipo == null || p.tipo == tipo) &&
-            (busqueda.isBlank() || p.clave.contains(busqueda.trim(), ignoreCase = true))
-    }
+    val visibles = Etiquetas.buscar(prendas, consulta)
 
     Scaffold(
         topBar = {
@@ -99,27 +103,16 @@ fun ClosetPantalla(
         Column(Modifier.padding(margen).fillMaxSize()) {
             OutlinedTextField(
                 value = busqueda,
-                onValueChange = { busqueda = it },
-                placeholder = { Text("Buscar por clave, por ejemplo BLU-003") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                onValueChange = { busqueda = it; if (it.isBlank()) consulta = "" },
+                trailingIcon = {
+                    IconButton(onClick = { buscar() }) { Icon(Icons.Default.Search, contentDescription = "Buscar") }
+                },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { buscar() }),
+                shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    FilterChip(selected = tipo == null, onClick = { tipo = null }, label = { Text("Todo") })
-                }
-                items(prendas.map { it.tipo }.distinct().sorted()) { t ->
-                    FilterChip(
-                        selected = tipo == t,
-                        onClick = { tipo = if (tipo == t) null else t },
-                        label = { Text(t) },
-                    )
-                }
-            }
             Text(
                 "${visibles.size} de ${prendas.size} prendas",
                 style = MaterialTheme.typography.labelMedium,

@@ -37,6 +37,11 @@ class Preferencias(context: Context) {
         _basicosOcultos.value = nuevo
     }
 
+    /** Grupos de etiquetas que la usuaria dijo que son distintas (no se le vuelven a proponer). */
+    var etiquetasDistintas: Set<String>
+        get() = prefs.getStringSet(DISTINTAS, emptySet())!!.toSet()
+        set(v) = prefs.edit().putStringSet(DISTINTAS, v).apply()
+
     /** Vuelve a permitir todas las sugerencias descartadas y los básicos ocultos. */
     fun restaurarSugerencias() {
         prefs.edit().remove(DESCARTADAS).remove(OCULTOS).apply()
@@ -59,6 +64,7 @@ class Preferencias(context: Context) {
         private const val PERMISO = "pidio_permiso_avisos"
         private const val DESCARTADAS = "sugerencias_descartadas"
         private const val OCULTOS = "basicos_ocultos"
+        private const val DISTINTAS = "etiquetas_distintas"
 
         fun claveCombo(ids: Collection<Long>): String = ids.toSortedSet().joinToString(",")
     }

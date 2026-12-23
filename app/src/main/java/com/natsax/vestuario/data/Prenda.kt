@@ -51,6 +51,10 @@ data class Prenda(
     val enTintoreria: Boolean get() = estado == ESTADO_TINTORERIA
 
     val listaClimas: List<String> get() = climas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** Sirve para ese clima (o para cualquiera, o no tiene clima marcado). */
+    fun sirvePara(clima: String): Boolean =
+        listaClimas.isEmpty() || Opciones.CUALQUIERA in listaClimas || clima in listaClimas
     val listaEtiquetas: List<String> get() = etiquetas.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {

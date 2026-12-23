@@ -74,15 +74,23 @@ class Closet(
         return "%s-%03d".format(tipo.prefijo, mayor + 1)
     }
 
-    /** Palabras clave ya usadas, para sugerirlas al escribir. */
-    suspend fun etiquetasUsadas(): List<String> =
-        dao.todasLasEtiquetas()
-            .flatMap { it.split(",") }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .groupBy { it.lowercase() }
-            .map { (_, iguales) -> iguales.first() }
-            .sortedBy { it.lowercase() }
+    /** Etiquetas ya usadas, en el orden en que se guardaron por primera vez. */
+    suspend fun etiquetasUsadas(): List<String> = Etiquetas.enOrden(dao.todasLasEtiquetas())
+
+    /** Cambia en todas las prendas las etiquetas [variantes] por [queda]. Devuelve cuántas prendas cambiaron. */
+    suspend fun unificarEtiquetas(queda: String, variantes: List<String>): Int {
+        val cambiar = variantes.map { it.lowercase() }.toSet()
+        var n = 0
+        dao.lista().forEach { p ->
+            val actuales = p.listaEtiquetas
+            if (actuales.none { it.lowercase() in cambiar }) return@forEach
+            val nuevas = actuales.map { if (it.lowercase() in cambiar) queda else it }
+                .distinctBy { it.lowercase() }
+            dao.actualizar(p.copy(etiquetas = nuevas.joinToString(",")))
+            n++
+        }
+        return n
+    }
 
     suspend fun guardarNueva(prenda: Prenda): Long = dao.insertar(prenda)
 

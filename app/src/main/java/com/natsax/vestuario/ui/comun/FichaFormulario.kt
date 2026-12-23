@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.natsax.vestuario.data.ColorPrenda
+import com.natsax.vestuario.data.Etiquetas
 import com.natsax.vestuario.data.Opciones
 import com.natsax.vestuario.data.Tipo
 
@@ -70,24 +71,21 @@ fun FichaFormulario(
 
         SelectorTipo(datos.tipo, tipos, tipoEditable) { onCambio(datos.copy(tipo = it)) }
 
-        Seccion("Color") {
-            colores.forEach { c ->
-                FilterChip(
-                    selected = datos.color == c.nombre,
-                    onClick = { onCambio(datos.copy(color = c.nombre)) },
-                    label = { Text(c.nombre) },
-                    leadingIcon = { MuestraArgb(c.argb) },
-                )
-            }
-        }
+        SelectorColor(datos.color, colores) { onCambio(datos.copy(color = it)) }
 
         Seccion("Clima (puedes elegir varios)") {
-            Opciones.climas.forEach { clima ->
+            (Opciones.climas + Opciones.CUALQUIERA).forEach { clima ->
                 val elegido = clima in datos.climas
                 FilterChip(
                     selected = elegido,
                     onClick = {
-                        onCambio(datos.copy(climas = if (elegido) datos.climas - clima else datos.climas + clima))
+                        val nuevos = when {
+                            elegido -> datos.climas - clima
+                            // "Cualquiera" va solo; elegir otro clima lo quita
+                            clima == Opciones.CUALQUIERA -> setOf(clima)
+                            else -> datos.climas - Opciones.CUALQUIERA + clima
+                        }
+                        onCambio(datos.copy(climas = nuevos))
                     },
                     label = { Text(clima) },
                     leadingIcon = if (elegido) {
@@ -105,7 +103,12 @@ fun FichaFormulario(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("3 palabras clave", style = MaterialTheme.typography.labelLarge)
+            Text("Etiquetas (estilo de la prenda, hasta 3)", style = MaterialTheme.typography.labelLarge)
+            Text(
+                "Al escribir te sugiero las que ya usaste, para que todas se llamen igual.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
             datos.etiquetas.forEachIndexed { i, texto ->
                 OutlinedTextField(
                     value = texto,
@@ -113,16 +116,13 @@ fun FichaFormulario(
                         val lista = datos.etiquetas.toMutableList().also { it[i] = nuevo.replace(",", "") }
                         onCambio(datos.copy(etiquetas = lista))
                     },
-                    label = { Text("Palabra ${i + 1}") },
+                    label = { Text("Etiqueta ${i + 1}") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) campoActivo = i },
                 )
                 if (campoActivo == i) {
-                    val escrito = texto.trim().lowercase()
-                    val usadas = datos.etiquetas.map { it.trim().lowercase() }
-                    val sugerencias = etiquetasUsadas
-                        .filter { it.lowercase() !in usadas && it.lowercase().startsWith(escrito) }
-                        .take(8)
+                    val sugerencias = Etiquetas.sugerir(texto, etiquetasUsadas, datos.etiquetas.filterIndexed { j, _ -> j != i })
+                        .filter { !it.equals(texto.trim(), ignoreCase = true) }
                     if (sugerencias.isNotEmpty()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             sugerencias.forEach { s ->
@@ -167,26 +167,81 @@ private val subtitulosCapa = mapOf(
     "Cuerpo completo" to "Vestidos y enterizos",
 )
 
-/** Tipo de prenda en cuatro menús desplegables: Tops, Bottoms, Zapatos y Accesorios. */
+/** Primero la categoría (Tops, Bottoms, Zapatos, Accesorios) y luego el tipo de esa categoría. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorTipo(elegido: Tipo?, tipos: List<Tipo>, editable: Boolean, alElegir: (Tipo) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Tipo", style = MaterialTheme.typography.labelLarge)
-        if (editable) {
-            menus.chunked(2).forEach { fila ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fila.forEach { m ->
-                        MenuTipo(m, elegido, tipos.filter { it.capa in m.capas }, alElegir, Modifier.weight(1f))
-                    }
-                }
-            }
-        } else {
+    if (!editable) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tipo", style = MaterialTheme.typography.labelLarge)
             Text(elegido?.nombre ?: "", style = MaterialTheme.typography.titleMedium)
             Text(
                 "El tipo no se cambia porque de él sale la clave.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
+        }
+        return
+    }
+    var categoria by remember { mutableStateOf(menus.firstOrNull { m -> elegido?.capa in m.capas }) }
+    var abierto by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }) {
+            OutlinedTextField(
+                value = categoria?.titulo ?: "",
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                label = { Text("Categoría") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
+                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+                menus.forEach { m ->
+                    DropdownMenuItem(
+                        text = { Text(m.titulo) },
+                        trailingIcon = if (m == categoria) {
+                            { Icon(Icons.Default.Check, contentDescription = null) }
+                        } else null,
+                        onClick = { categoria = m; abierto = false },
+                    )
+                }
+            }
+        }
+        categoria?.let { m ->
+            MenuTipo(m, elegido, tipos.filter { it.capa in m.capas }, alElegir, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Color en menú desplegable, con su muestra al lado del nombre. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorColor(elegido: String?, colores: List<ColorPrenda>, alElegir: (String) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    val actual = colores.firstOrNull { it.nombre == elegido }
+    ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }) {
+        OutlinedTextField(
+            value = elegido ?: "",
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text("Color") },
+            leadingIcon = actual?.let { c -> { MuestraArgb(c.argb) } },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            colores.forEach { c ->
+                DropdownMenuItem(
+                    text = { Text(c.nombre) },
+                    leadingIcon = { MuestraArgb(c.argb) },
+                    trailingIcon = if (c.nombre == elegido) {
+                        { Icon(Icons.Default.Check, contentDescription = null) }
+                    } else null,
+                    onClick = { alElegir(c.nombre); abierto = false },
+                )
+            }
         }
     }
 }
@@ -202,7 +257,7 @@ private fun MenuTipo(menu: Menu, elegido: Tipo?, tipos: List<Tipo>, alElegir: (T
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            label = { Text(menu.titulo) },
+            label = { Text("Tipo") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto) },
             modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
         )

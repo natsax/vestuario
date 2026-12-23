@@ -1,5 +1,8 @@
 package com.natsax.vestuario.ui.ajustes
 
+import com.natsax.vestuario.data.Etiquetas
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -220,6 +223,10 @@ fun AjustesPantalla(closet: Closet, respaldo: Respaldo, preferencias: Preferenci
                     }
                 }
             }
+            HorizontalDivider()
+
+            // Etiquetas escritas de varias formas
+            UnificarEtiquetas(closet, preferencias)
             HorizontalDivider()
 
             // Sugerencias descartadas
@@ -468,4 +475,53 @@ private fun DialogoColor(
         },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
     )
+}
+
+/** Propone juntar etiquetas parecidas (clásico, clasic, clásica) en la que se guardó primero. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UnificarEtiquetas(closet: Closet, preferencias: Preferencias) {
+    val alcance = rememberCoroutineScope()
+    var version by remember { mutableIntStateOf(0) }
+    var grupos by remember { mutableStateOf<List<List<String>>>(emptyList()) }
+    var mensaje by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(version) {
+        val distintas = preferencias.etiquetasDistintas
+        grupos = Etiquetas.grupos(closet.etiquetasUsadas())
+            .filter { it.size > 1 && it.joinToString("|") { e -> e.lowercase() } !in distintas }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Etiquetas repetidas", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (grupos.isEmpty()) "No encontré etiquetas escritas de varias formas."
+            else "Estas parecen la misma etiqueta escrita distinto. Elige con cuál se quedan todas (te marco la primera que guardaste) y toca Unificar.",
+            color = MaterialTheme.colorScheme.secondary,
+        )
+        mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        grupos.forEach { grupo ->
+            var queda by remember(grupo) { mutableStateOf(grupo.first()) }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        grupo.forEach { e ->
+                            FilterChip(selected = e == queda, onClick = { queda = e }, label = { Text(e) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            alcance.launch {
+                                val n = closet.unificarEtiquetas(queda, grupo.filter { it != queda })
+                                mensaje = "Listo: $n prendas ahora dicen “$queda”."
+                                version++
+                            }
+                        }) { Text("Unificar en “$queda”") }
+                        TextButton(onClick = {
+                            preferencias.etiquetasDistintas = preferencias.etiquetasDistintas + grupo.joinToString("|") { it.lowercase() }
+                            version++
+                        }) { Text("Son distintas") }
+                    }
+                }
+            }
+        }
+    }
 }

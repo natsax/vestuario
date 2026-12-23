@@ -34,6 +34,17 @@ data class ColorPropio(
 object Opciones {
     val climas = listOf("Calor", "Templado", "Frío", "Lluvia")
 
+    /** Categoría que se ve en la ficha (Tops, Bottoms, Zapatos, Accesorios) según la capa. */
+    fun categoriaDe(capa: String): String = when (capa) {
+        "Abajo" -> "Bottoms"
+        "Pies" -> "Zapatos"
+        "Accesorio" -> "Accesorios"
+        else -> "Tops"
+    }
+
+    /** Para prendas que sirven en cualquier clima. */
+    const val CUALQUIERA = "Cualquiera"
+
     val capas = listOf("Arriba", "Abajo", "Cuerpo completo", "Encima", "Pies", "Accesorio")
 
     val tipos: List<Tipo> = listOf(

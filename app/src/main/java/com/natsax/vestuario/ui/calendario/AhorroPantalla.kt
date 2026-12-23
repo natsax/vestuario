@@ -90,7 +90,7 @@ fun AhorroPantalla(todas: List<Prenda>, closet: Closet, alVolver: () -> Unit) {
                 Opciones.climas.forEach { c -> FilterChip(selected = clima == c, onClick = { clima = if (clima == c) null else c }, label = { Text(c) }) }
             }
             if (palabras.isNotEmpty()) {
-                Text("Palabra clave (opcional)", style = MaterialTheme.typography.labelLarge)
+                Text("Etiqueta (opcional)", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     palabras.forEach { w -> FilterChip(selected = palabra == w, onClick = { palabra = if (palabra == w) null else w }, label = { Text(w) }) }
                 }

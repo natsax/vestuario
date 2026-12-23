@@ -18,7 +18,7 @@ interface PrendaDao {
     @Query("SELECT clave FROM prendas WHERE clave LIKE :prefijo || '-%'")
     suspend fun clavesConPrefijo(prefijo: String): List<String>
 
-    @Query("SELECT etiquetas FROM prendas")
+    @Query("SELECT etiquetas FROM prendas ORDER BY fechaRegistro, id")
     suspend fun todasLasEtiquetas(): List<String>
 
     @Query("SELECT * FROM prendas ORDER BY clave")

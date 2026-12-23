@@ -200,7 +200,7 @@ private fun VerFicha(prenda: Prenda) {
             Text(prenda.color)
         }
         Dato("Clima", prenda.listaClimas.joinToString(", "))
-        Dato("Palabras clave", prenda.listaEtiquetas.joinToString(", ").ifEmpty { "—" })
+        Dato("Etiquetas", prenda.listaEtiquetas.joinToString(", ").ifEmpty { "—" })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Ajuste", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(140.dp))
             if (prenda.ajuste > 0) Estrellas(prenda.ajuste, tamano = 20.dp) else Text("Sin calificar")

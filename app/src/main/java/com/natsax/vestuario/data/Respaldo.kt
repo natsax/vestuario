@@ -323,7 +323,7 @@ class Respaldo(
             appendLine()
             appendLine("## Prendas")
             appendLine()
-            appendLine("| Clave | Tipo | Color | Clima | Palabras clave | Calificación | Ajuste | Comodidad | Veces usada | Estado |")
+            appendLine("| Clave | Tipo | Color | Clima | Etiquetas (estilo) | Calificación | Ajuste | Comodidad | Veces usada | Estado |")
             appendLine("|---|---|---|---|---|---|---|---|---|---|")
             lista.forEach { p ->
                 val estado = if (p.necesitaReparacion) "${p.estado} (${p.reparacionNota})" else p.estado

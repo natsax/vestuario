@@ -28,8 +28,8 @@ object Ahorro {
     ): Propuesta {
         val r = Random(semilla)
         val base = todas.filter { it.disponible }
-            .filter { clima == null || it.listaClimas.isEmpty() || clima in it.listaClimas }
-        // La palabra clave aplica a la ropa; zapatos y abrigos pueden no tenerla
+            .filter { clima == null || it.sirvePara(clima) }
+        // La etiqueta aplica a la ropa; zapatos y abrigos pueden no tenerla
         fun conPalabra(l: List<Prenda>) =
             if (palabra == null) l else l.filter { p -> p.listaEtiquetas.any { it.equals(palabra, ignoreCase = true) } }.ifEmpty { l }
 
@@ -77,7 +77,7 @@ object Ahorro {
         }
         val prendas = outfits.flatten().distinctBy { it.id }
         val aviso = when {
-            outfits.isEmpty() -> "No hay suficientes prendas con esos filtros. Prueba sin clima o sin palabra clave."
+            outfits.isEmpty() -> "No hay suficientes prendas con esos filtros. Prueba sin clima o sin etiqueta."
             outfits.size < cuantos -> "Solo alcanzó para ${outfits.size} outfits distintos con esos filtros."
             else -> null
         }

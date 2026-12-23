@@ -16,11 +16,12 @@ object Sugerencias {
         var p = -2.0 * (fuertes.size - 2).coerceAtLeast(0) - 0.6 * (fuertes.size - 1).coerceAtLeast(0)
         if (fuertes.count { it == "Estampado" || it == "Multicolor" } > 0 && fuertes.size > 1) p -= 1.5
         // Clima: que todas sirvan para el mismo clima que la prenda base
+        val todoClima = { p: Prenda -> p.listaClimas.isEmpty() || Opciones.CUALQUIERA in p.listaClimas }
         val climasBase = base.listaClimas.toSet()
         combo.filter { it.id != base.id }.forEach { o ->
             val c = o.listaClimas.toSet()
             p += when {
-                climasBase.isEmpty() || c.isEmpty() -> 0.4
+                todoClima(base) || todoClima(o) -> 0.7
                 (c intersect climasBase).isNotEmpty() -> 1.0
                 else -> -1.0
             }
