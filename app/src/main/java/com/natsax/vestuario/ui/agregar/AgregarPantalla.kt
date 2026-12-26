@@ -155,6 +155,17 @@ private fun PasoFoto(vm: AgregarViewModel, lado: Lado) {
                 TextButton(onClick = { archivos.launch(arrayOf("image/*")) }) {
                     Text("¿No está ahí? Buscar en archivos o Drive")
                 }
+                if (lado == Lado.ESPALDA) {
+                    OutlinedButton(onClick = { vm.saltarEspalda() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Saltar")
+                    }
+                    Text(
+                        "Si la espalda no tiene nada importante o no se verá en el outfit, se usa la misma foto del frente.",
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
                 Text(
                     "Consejo: extiende la prenda en el piso o cuélgala, sobre un fondo liso que contraste " +
                         "(por ejemplo, una sábana oscura para ropa clara), con buena luz y la prenda completa en la foto.",

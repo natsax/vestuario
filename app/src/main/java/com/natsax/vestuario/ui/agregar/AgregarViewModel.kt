@@ -89,6 +89,13 @@ class AgregarViewModel(
 
     fun repetir(lado: Lado) = poner(lado, FotoEstado.Vacia)
 
+    /** Sin foto de la espalda: se usa la misma del frente. */
+    fun saltarEspalda() {
+        val f = frente as? FotoEstado.Lista ?: return
+        espalda = f
+        paso = Paso.FICHA
+    }
+
     fun aprobar(lado: Lado) {
         paso = if (lado == Lado.FRENTE) Paso.ESPALDA else Paso.FICHA
     }
