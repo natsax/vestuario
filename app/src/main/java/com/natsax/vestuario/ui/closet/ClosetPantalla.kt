@@ -80,6 +80,8 @@ fun ClosetPantalla(
     val prendas = todas.filter { it.activa }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var consulta by rememberSaveable { mutableStateOf("") }
+    // Categoría tocada: sus prendas se muestran desglosadas por tipo
+    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
     val teclado = LocalSoftwareKeyboardController.current
     val vocabulario = remember(prendas) { Etiquetas.vocabulario(prendas) }
     val predicciones = remember(busqueda, vocabulario) { Etiquetas.predecir(busqueda, vocabulario) }
@@ -149,6 +151,19 @@ fun ClosetPantalla(
                     }
                 }
             }
+            // Botones de categoría: tocar uno la desglosa por tipo; tocarlo otra vez vuelve a la vista normal
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(CATEGORIAS) { c ->
+                    FilterChip(
+                        selected = categoria == c,
+                        onClick = { categoria = if (categoria == c) null else c },
+                        label = { Text(c) },
+                    )
+                }
+            }
             Text(
                 "${visibles.size} de ${prendas.size} prendas",
                 style = MaterialTheme.typography.labelMedium,
@@ -157,10 +172,29 @@ fun ClosetPantalla(
             )
             val porCategoria = visibles.groupBy { Opciones.categoriaDe(it.capa) }
             LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
-                CATEGORIAS.forEach { cat ->
-                    val lista = porCategoria[cat].orEmpty()
-                    if (lista.isNotEmpty()) item(key = cat) {
-                        FilaGrupo(cat, lista, llave = { it.id }) { prenda -> TarjetaPrenda(prenda) { alAbrir(prenda.id) } }
+                val cat = categoria
+                if (cat == null) {
+                    CATEGORIAS.forEach { c ->
+                        val lista = porCategoria[c].orEmpty()
+                        if (lista.isNotEmpty()) item(key = c) {
+                            FilaGrupo(c, lista, llave = { it.id }) { prenda -> TarjetaPrenda(prenda) { alAbrir(prenda.id) } }
+                        }
+                    }
+                } else {
+                    // Desglose: una fila por tipo (lentes, bolsos, aretes…), los que más tienes primero
+                    porCategoria[cat].orEmpty().groupBy { it.tipo }.entries
+                        .sortedWith(compareByDescending<Map.Entry<String, List<Prenda>>> { it.value.size }.thenBy { it.key })
+                        .forEach { (tipo, lista) ->
+                            item(key = "tipo-$tipo") {
+                                FilaGrupo(tipo, lista, llave = { it.id }) { prenda -> TarjetaPrenda(prenda) { alAbrir(prenda.id) } }
+                            }
+                        }
+                    if (porCategoria[cat].isNullOrEmpty()) item {
+                        Text(
+                            "No hay prendas en $cat.",
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.padding(16.dp),
+                        )
                     }
                 }
             }
